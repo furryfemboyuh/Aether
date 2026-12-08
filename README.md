@@ -21,7 +21,7 @@ will be accepted. See [Scope](#scope).
 ## Using it
 
 1. Run `AetherLauncher` (Linux) or `AetherLauncher.exe` (Windows).
-2. Press **Install**. The launcher downloads BepInEx 5.4.23.2 from its official GitHub
+2. Press **Install**. The launcher downloads BepInEx 5.4.23.6 from its official GitHub
    release, checks its SHA-256, and installs the AETHER client into
    `BepInEx/plugins/Aether`.
 3. On Linux, the launcher sets the Steam launch option BepInEx needs under Proton

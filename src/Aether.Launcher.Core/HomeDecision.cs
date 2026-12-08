@@ -14,7 +14,8 @@ public static class HomeDecision
     /// <param name="status">Feed comparison, or null when the feed could not be read.</param>
     /// <param name="report">Result of verifying installed client files, or null if not checked.</param>
     /// <param name="protonConfigured">Whether the Proton launch option is in place (always true on Windows).</param>
-    public static HomeAction Decide(GameInstall? install, bool gameNotReady, UpdateStatus? status, RepairReport? report, bool protonConfigured)
+    /// <param name="bepInExCurrent">Whether the installed BepInEx is the release this launcher pins.</param>
+    public static HomeAction Decide(GameInstall? install, bool gameNotReady, UpdateStatus? status, RepairReport? report, bool protonConfigured, bool bepInExCurrent = true)
     {
         if (install == null) return gameNotReady ? HomeAction.WaitForDownload : HomeAction.LocateGame;
 
@@ -24,6 +25,8 @@ public static class HomeDecision
             return status.ClientCompatible ? HomeAction.Install : HomeAction.Incompatible;
         }
         if (status != null && status.ClientUpdate && status.ClientCompatible) return HomeAction.Update;
+        // The loader itself is out of date (or was installed by something else). Needs the feed, because updating reinstalls the client too.
+        if (!bepInExCurrent && status != null && status.ClientCompatible) return HomeAction.Update;
         if (report != null && !report.Ok) return HomeAction.Repair;
         if (install.IsProton && !protonConfigured) return HomeAction.ConfigureProton;
         return HomeAction.Launch;

@@ -142,13 +142,15 @@ public sealed partial class MainViewModel : ObservableObject
         HasGame = install != null;
         GamePath = install?.GameDir ?? "Not found";
         GameBuild = install == null ? "-" : string.IsNullOrEmpty(install.BuildId) ? "Unknown" : install.BuildId;
-        BepInExText = install == null ? "-" : install.BepInExInstalled ? "Installed" : "Not installed";
+        BepInExText = install == null ? "-" : !install.BepInExInstalled ? "Not installed" : s.BepInExCurrent ? "Installed" : "Needs update";
         ClientText = install?.AetherVersion ?? (install == null ? "-" : "Not installed");
         LatestText = s.Manifest?.Client.Version ?? "Unavailable";
         PlatformText = install == null ? "" : install.IsProton ? (install.IsFlatpak ? "Steam (Flatpak) with Proton" : "Steam with Proton") : "Steam on Windows";
 
         ActionLabel = HomeDecision.Label(s.Action);
         StatusText = s.Action is HomeAction.WaitForDownload or HomeAction.LocateGame && s.GameMessage.Length > 0 ? s.GameMessage : HomeDecision.Describe(s.Action);
+        if (s.Action == HomeAction.Update && !s.BepInExCurrent && s.Status?.ClientUpdate != true)
+            StatusText = $"This game needs BepInEx {BepInExInstaller.PinnedVersion}. Update replaces the older one.";
         Headline = s.Action switch
         {
             HomeAction.Launch => "Ready to play",

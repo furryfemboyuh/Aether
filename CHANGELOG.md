@@ -4,7 +4,7 @@ First release.
 
 Launcher
 - Finds Gorilla Tag in any Steam library on Windows and Linux (native, Flatpak and Snap Steam).
-- Installs BepInEx 5.4.23.2 and the AETHER client, verifies every download, and repairs damaged installs.
+- Installs BepInEx 5.4.23.6 and the AETHER client, verifies every download, and repairs damaged installs.
 - Sets the Proton launch option on Linux.
 - Profiles: create, duplicate, rename, delete, import, export and restore from backup.
 

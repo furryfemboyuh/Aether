@@ -12,6 +12,7 @@ public class HomeDecisionTests
     private static readonly UpdateStatus Current = new(false, false, true, "");
     private static readonly RepairReport Clean = new(Array.Empty<string>(), Array.Empty<string>());
 
+    [Fact] public void Outdated_bepinex_means_update() => Assert.Equal(HomeAction.Update, HomeDecision.Decide(Game(), false, Current, Clean, true, bepInExCurrent: false));
     [Fact] public void No_game_means_locate() => Assert.Equal(HomeAction.LocateGame, HomeDecision.Decide(null, false, Current, Clean, true));
     [Fact] public void Game_still_downloading_means_wait() => Assert.Equal(HomeAction.WaitForDownload, HomeDecision.Decide(null, true, Current, Clean, true));
     [Fact] public void Missing_bepinex_means_install() => Assert.Equal(HomeAction.Install, HomeDecision.Decide(Game(bep: false), false, Current, Clean, true));
@@ -152,13 +153,13 @@ public class LauncherWorkflowTests : IDisposable
         return path;
     }
 
-    private LauncherWorkflow Workflow(LauncherSettings? settings = null)
+    private LauncherWorkflow Workflow(LauncherSettings? settings = null, string bepName = "bep.zip")
     {
-        var zip = _f.Temp.File("bep.zip");
+        var zip = _f.Temp.File(bepName);
         if (!File.Exists(zip))
             using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
                 foreach (var name in new[] { "winhttp.dll", "BepInEx/core/BepInEx.dll" })
-                    using (var w = new StreamWriter(archive.CreateEntry(name).Open())) w.Write("x");
+                    using (var w = new StreamWriter(archive.CreateEntry(name).Open())) w.Write(bepName);
         var source = new Aether.Shared.Models.ReleaseFile { Path = "bep.zip", Url = new Uri(zip).AbsoluteUri, Sha256 = Aether.Shared.Hashing.Sha256File(zip) };
         return new LauncherWorkflow(_f.Platform, settings ?? new LauncherSettings(), new LauncherLog(_f.Temp.File("log.txt")), _http,
             launcherVersion: "0.1.0", bundledFeed: _feed, cacheDir: _f.Temp.File("cache"), bepInExSource: source, settingsPath: _f.Temp.File("launcher.json"));
@@ -182,6 +183,25 @@ public class LauncherWorkflowTests : IDisposable
         Assert.Equal(Path.GetFullPath(_game), Path.GetFullPath(LauncherSettings.Load(_f.Temp.File("launcher.json")).GameDir!));
         var home = File.ReadAllText(Path.Combine(_game, "BepInEx", "plugins", "Aether", "home.txt"));
         Assert.EndsWith("Aether", home);
+    }
+
+    [Fact]
+    public async Task A_launcher_that_pins_a_newer_BepInEx_offers_update_and_replaces_the_old_one()
+    {
+        var old = Workflow();
+        await old.InstallOrUpdateAsync(await old.RefreshAsync(default), null, default);
+        Assert.Equal("bep.zip", File.ReadAllText(Path.Combine(_game, "winhttp.dll")));
+
+        var flow = Workflow(bepName: "bep-new.zip");
+        var before = await flow.RefreshAsync(default);
+        Assert.Equal(HomeAction.Update, before.Action);
+        Assert.False(before.BepInExCurrent);
+
+        await flow.InstallOrUpdateAsync(before, null, default);
+        var after = await flow.RefreshAsync(default);
+
+        Assert.Equal(HomeAction.Launch, after.Action);
+        Assert.Equal("bep-new.zip", File.ReadAllText(Path.Combine(_game, "winhttp.dll")));
     }
 
     [Fact]

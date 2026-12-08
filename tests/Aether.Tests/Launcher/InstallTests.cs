@@ -143,7 +143,7 @@ public class BepInExInstallerTests : InstallTestBase
 {
     private ReleaseFile Zip(params (string name, string content)[] entries)
     {
-        var path = T.File("bep.zip");
+        var path = T.File("bep-" + Guid.NewGuid().ToString("N") + ".zip");
         using (var zip = ZipFile.Open(path, ZipArchiveMode.Create))
             foreach (var (name, content) in entries)
             {
@@ -206,8 +206,36 @@ public class BepInExInstallerTests : InstallTestBase
     [Fact]
     public void Default_source_is_the_pinned_official_release()
     {
-        Assert.Equal("https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.2/BepInEx_win_x64_5.4.23.2.zip", BepInExInstaller.OfficialRelease.Url);
-        Assert.Equal("f752ce4e838f4c305b9da1404b6745f2cff23b8bfd494f79f0c84d0a01f59b46", BepInExInstaller.OfficialRelease.Sha256);
+        Assert.Equal("https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.6/BepInEx_win_x64_5.4.23.6.zip", BepInExInstaller.OfficialRelease.Url);
+        Assert.Equal("6c57a714a892efb4e9e1fef63d608a3391f30ec984031c465404e4ee381a0755", BepInExInstaller.OfficialRelease.Sha256);
+        Assert.Equal(642076, BepInExInstaller.OfficialRelease.Size);
+        Assert.Equal("5.4.23.6", BepInExInstaller.PinnedVersion);
+    }
+
+    [Fact]
+    public async Task Is_current_only_for_the_release_this_launcher_pins()
+    {
+        var old = Installer(Zip(("winhttp.dll", "old"), ("BepInEx/core/BepInEx.dll", "old")));
+        Assert.False(old.IsCurrent(Install));
+        await old.InstallAsync(Install, null, default);
+        Assert.True(old.IsCurrent(Install));
+
+        var newer = Installer(Zip(("winhttp.dll", "new"), ("BepInEx/core/BepInEx.dll", "new")));
+        Assert.False(newer.IsCurrent(Install));
+        await newer.InstallAsync(Install, null, default);
+        Assert.True(newer.IsCurrent(Install));
+        Assert.Equal("new", File.ReadAllText(Path.Combine(GameDir, "winhttp.dll")));
+    }
+
+    [Fact]
+    public void A_BepInEx_someone_else_installed_is_not_current()
+    {
+        var i = Installer(Zip(("winhttp.dll", "x")));
+        File.WriteAllText(Path.Combine(GameDir, "winhttp.dll"), "x");
+        Directory.CreateDirectory(Path.Combine(GameDir, "BepInEx", "core"));
+        File.WriteAllText(Path.Combine(GameDir, "BepInEx", "core", "BepInEx.dll"), "x");
+        Assert.True(i.IsInstalled(Install));
+        Assert.False(i.IsCurrent(Install));
     }
 }
 

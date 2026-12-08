@@ -16,7 +16,8 @@ public sealed record Snapshot(
     string? FeedError,
     RepairReport? Report,
     bool ProtonConfigured,
-    HomeAction Action);
+    HomeAction Action,
+    bool BepInExCurrent = true);
 
 /// <summary>
 /// The launcher's behaviour with no UI attached: find the game, read the feed, decide what
@@ -102,9 +103,10 @@ public sealed class LauncherWorkflow
         }
 
         var protonConfigured = install == null || Proton.IsConfigured(install);
-        var action = HomeDecision.Decide(install, notReady, status, report, protonConfigured);
+        var bepInExCurrent = install == null || !install.BepInExInstalled || _bepInEx.IsCurrent(install);
+        var action = HomeDecision.Decide(install, notReady, status, report, protonConfigured, bepInExCurrent);
         _log.Info($"State: {action}. Game: {install?.GameDir ?? "not found"}; build {install?.BuildId ?? "-"}; BepInEx {(install?.BepInExInstalled == true ? "yes" : "no")}; client {install?.AetherVersion ?? "none"}; feed {manifest?.Client.Version ?? "unavailable"}.");
-        return new Snapshot(install, gameMessage, manifest, status, feedError, report, protonConfigured, action);
+        return new Snapshot(install, gameMessage, manifest, status, feedError, report, protonConfigured, action, bepInExCurrent);
     }
 
     private (GameInstall? install, string message, bool notReady) Detect()
@@ -147,9 +149,9 @@ public sealed class LauncherWorkflow
         var install = snapshot.Install ?? throw new InvalidOperationException("Gorilla Tag has not been located.");
         var manifest = snapshot.Manifest ?? throw new InvalidOperationException("The update feed is unavailable, so there is nothing to install.");
 
-        if (!_bepInEx.IsInstalled(install))
+        if (!_bepInEx.IsCurrent(install))
         {
-            _log.Info("Installing BepInEx 5.4.23.2 (x64).");
+            _log.Info($"Installing BepInEx {BepInExInstaller.PinnedVersion} (x64).");
             await _bepInEx.InstallAsync(install, progress, ct).ConfigureAwait(false);
         }
 
@@ -170,7 +172,7 @@ public sealed class LauncherWorkflow
     {
         var install = snapshot.Install ?? throw new InvalidOperationException("Gorilla Tag has not been located.");
         var manifest = snapshot.Manifest ?? throw new InvalidOperationException("The update feed is unavailable, so files cannot be repaired.");
-        if (!_bepInEx.IsInstalled(install)) await _bepInEx.InstallAsync(install, progress, ct).ConfigureAwait(false);
+        if (!_bepInEx.IsCurrent(install)) await _bepInEx.InstallAsync(install, progress, ct).ConfigureAwait(false);
         if (install.AetherVersion == manifest.Client.Version) await _client.RepairAsync(install, manifest.Client, progress, ct).ConfigureAwait(false);
         else await _client.InstallAsync(install, manifest.Client, progress, ct, ClientHome.GameSidePath(ClientHome.HostPath(_platform, install), _platform.IsWindows)).ConfigureAwait(false);
         _log.Info("Repair finished.");

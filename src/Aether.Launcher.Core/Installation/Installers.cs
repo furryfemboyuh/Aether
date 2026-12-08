@@ -38,11 +38,20 @@ public sealed class BepInExInstaller
     /// <summary>The pinned official release. The hash was taken from the GitHub release asset.</summary>
     public static ReleaseFile OfficialRelease => new()
     {
-        Path = "BepInEx_win_x64_5.4.23.2.zip",
-        Url = "https://github.com/BepInEx/BepInEx/releases/download/v5.4.23.2/BepInEx_win_x64_5.4.23.2.zip",
-        Sha256 = "f752ce4e838f4c305b9da1404b6745f2cff23b8bfd494f79f0c84d0a01f59b46",
-        Size = 637157,
+        Path = "BepInEx_win_x64_" + PinnedVersion + ".zip",
+        Url = "https://github.com/BepInEx/BepInEx/releases/download/v" + PinnedVersion + "/BepInEx_win_x64_" + PinnedVersion + ".zip",
+        Sha256 = "6c57a714a892efb4e9e1fef63d608a3391f30ec984031c465404e4ee381a0755",
+        Size = 642076,
     };
+
+    /// <summary>
+    /// 5.4.23.2 (Doorstop 4.3.0) crashes Gorilla Tag's Unity 6 player at startup with an access
+    /// violation inside the proxy DLL; this release carries Doorstop 4.5 and the Unity 6 fixes.
+    /// </summary>
+    public const string PinnedVersion = "5.4.23.6";
+
+    /// <summary>Written after a successful install; holds the hash of the archive that was unpacked.</summary>
+    public const string MarkerFile = "aether-bepinex.sha256";
 
     private readonly Downloader _downloader;
     private readonly string _cacheDir;
@@ -58,6 +67,15 @@ public sealed class BepInExInstaller
     public bool IsInstalled(GameInstall install)
         => File.Exists(Path.Combine(install.GameDir, "winhttp.dll")) &&
            File.Exists(Path.Combine(install.BepInExDir, "core", "BepInEx.dll"));
+
+    /// <summary>True when the BepInEx in the game folder is the release this launcher installs. One put there by anything else is not.</summary>
+    public bool IsCurrent(GameInstall install)
+    {
+        if (!IsInstalled(install)) return false;
+        var marker = Path.Combine(install.BepInExDir, MarkerFile);
+        try { return File.Exists(marker) && string.Equals(File.ReadAllText(marker).Trim(), _source.Sha256, StringComparison.OrdinalIgnoreCase); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; } // unreadable marker: reinstalling is the safe answer
+    }
 
     /// <exception cref="HashMismatchException">The archive is not the pinned release.</exception>
     /// <exception cref="InvalidDataException">The archive contains a path outside the game folder.</exception>
@@ -92,6 +110,7 @@ public sealed class BepInExInstaller
             entry.ExtractToFile(target, overwrite: true);
         }
         Directory.CreateDirectory(Path.Combine(install.BepInExDir, "plugins"));
+        File.WriteAllText(Path.Combine(install.BepInExDir, MarkerFile), _source.Sha256);
     }
 
     public static IProgress<DownloadProgress>? Relay(IProgress<InstallProgress>? progress, string stage, string file)
