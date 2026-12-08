@@ -289,6 +289,31 @@ public class LauncherWorkflowTests : IDisposable
         Assert.NotNull(snapshot.FeedError);
     }
 
+    private string WriteFeedWithLauncher(string launcherFiles)
+    {
+        var path = Path.Combine(_f.Temp.File("withlauncher"), "manifest.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var json = File.ReadAllText(WriteOnlineFeed("0.2.0"));
+        File.WriteAllText(path, "{ \"launcher\": { \"version\": \"9.0.0\", \"files\": [" + launcherFiles + "] }," + json.TrimStart().Substring(1));
+        return path;
+    }
+
+    [Fact]
+    public async Task A_newer_launcher_with_nothing_to_download_is_not_offered()
+    {
+        var snapshot = await WithDefaultFeed(WriteFeedWithLauncher("")).RefreshAsync(default);
+        Assert.Equal("9.0.0", snapshot.Manifest!.Launcher.Version);
+        Assert.False(snapshot.Status!.LauncherUpdate);
+    }
+
+    [Fact]
+    public async Task A_newer_launcher_with_a_download_for_this_platform_is_offered()
+    {
+        var files = "{ \"path\": \"win-x64/AetherLauncher.exe\", \"url\": \"https://example.invalid/a.exe\", \"sha256\": \"ab\", \"size\": 1 }, { \"path\": \"linux-x64/AetherLauncher\", \"url\": \"https://example.invalid/a\", \"sha256\": \"ab\", \"size\": 1 }";
+        var snapshot = await WithDefaultFeed(WriteFeedWithLauncher(files)).RefreshAsync(default);
+        Assert.True(snapshot.Status!.LauncherUpdate);
+    }
+
     [Theory]
     [InlineData("someone/aether", "https://github.com/someone/aether/releases/latest/download/manifest.json")]
     [InlineData(" someone/aether ", "https://github.com/someone/aether/releases/latest/download/manifest.json")]

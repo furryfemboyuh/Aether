@@ -130,6 +130,9 @@ public sealed class LauncherWorkflow
         {
             manifest = await ReadFeedAsync(ct).ConfigureAwait(false);
             status = new UpdateChecker().Check(manifest, _launcherVersion, install?.AetherVersion, install?.BuildId ?? "");
+            // A newer launcher version is only an update if the feed carries a file for this platform.
+            if (status.LauncherUpdate && SelfUpdater.FileFor(manifest.Launcher, _platform.IsWindows) == null)
+                status = status with { LauncherUpdate = false };
         }
         catch (FeedUnavailableException ex)
         {
