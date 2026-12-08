@@ -1,3 +1,8 @@
+AETHER 0.1.4
+
+- The launcher gets updates from the newest GitHub release of the project. If GitHub cannot be reached it uses the feed shipped with the launcher.
+- `scripts/release.sh` publishes a version as a GitHub release.
+
 AETHER 0.1.3
 
 - A setting, menu control or listener that fails is logged and skipped instead of stopping the client.

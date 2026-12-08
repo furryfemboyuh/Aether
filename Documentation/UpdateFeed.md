@@ -61,3 +61,27 @@ platforms with that feed bundled.
 BepInEx itself is not in the feed. Its version, URL and SHA-256 are pinned in
 `BepInExInstaller.OfficialRelease`, so changing it is a code change that goes through
 review.
+
+## Publishing through GitHub releases
+
+Set the repository once in `Directory.Build.props`:
+
+```xml
+<UpdateRepo>owner/name</UpdateRepo>
+```
+
+Launchers built after that read
+`https://github.com/owner/name/releases/latest/download/manifest.json` whenever the feed
+box in Settings is empty. If that address cannot be reached, the launcher logs a warning
+and uses the feed shipped beside it. A feed typed into Settings is used alone.
+
+To ship a version: bump `<Version>`, add a section to `CHANGELOG.md`, commit, push, then run
+
+```bash
+scripts/release.sh
+```
+
+It builds the client, writes a manifest whose files point at that release's own download
+addresses, and creates the release `v<version>` with `gh`. `scripts/release.sh --dry-run`
+shows what would be uploaded. The repository must be public: the launcher downloads
+without signing in.

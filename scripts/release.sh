@@ -12,7 +12,7 @@ version="$(prop Version)"; repo="$(prop UpdateRepo)"; tag="v$version"
 out="$root/feed-release"
 FEED_BASE_URL="https://github.com/$repo/releases/download/$tag" "$root/scripts/pack-feed.sh" "$version" "$out"
 # Notes for the release: this version's section of the changelog.
-awk -v v="$version" '/^## /{on=index($0,v)>0} on' "$root/CHANGELOG.md" > "$out/notes.md"
+awk -v v="$version" '/^AETHER [0-9]/{on=($2==v); next} on' "$root/CHANGELOG.md" > "$out/notes.md"
 [ -s "$out/notes.md" ] || echo "AETHER $version" > "$out/notes.md"
 
 if [ "${1:-}" = "--dry-run" ]; then
