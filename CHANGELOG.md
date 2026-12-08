@@ -1,3 +1,7 @@
+AETHER 0.1.6
+
+- Controller buttons, trigger and stick are read from Gorilla Tag's own input (ControllerInputPoller), so the menu button works on headset runtimes where Unity's XR input reports nothing.
+
 AETHER 0.1.5
 
 - New module: WASD. Walk with W, A, S and D when playing without a headset, and hold the right mouse button to look around. It moves the main camera, and pauses in public rooms and while a headset is on.

@@ -54,7 +54,7 @@ namespace Aether.Client.Game
     /// Each access sits in its own non-inlined method so a missing member surfaces as a
     /// catchable exception instead of failing the whole class.
     /// </summary>
-    public sealed class GorillaAdapter : IGameAdapter
+    public sealed class GorillaAdapter : IGameAdapter, Aether.Client.VR.IControllerSource
     {
         private bool _roomFault;
 
@@ -65,6 +65,7 @@ namespace Aether.Client.Game
             {
                 var adapter = new GorillaAdapter();
                 adapter.Probe();
+                Aether.Client.VR.XrInput.Game = adapter;
                 return adapter;
             }
             catch (Exception ex) when (ex is TypeLoadException || ex is MissingFieldException || ex is MissingMethodException || ex is MissingMemberException)
@@ -137,6 +138,47 @@ namespace Aether.Client.Game
                 Log.Error("Game", "Reading room information failed; room info is disabled for this session.", ex);
                 return fallback;
             }
+        }
+
+        private bool _inputFault;
+
+        /// <summary>Controller buttons from the game's ControllerInputPoller. Read-only; fails soft like room info.</summary>
+        public bool TryRead(bool left, out Aether.Client.VR.ControllerState state)
+        {
+            state = default;
+            if (_inputFault) return false;
+            try
+            {
+                return ReadPoller(left, ref state);
+            }
+            catch (Exception ex)
+            {
+                _inputFault = true;
+                Log.Error("Game", "Reading the game's controller input failed; falling back to Unity's XR input for this session.", ex);
+                return false;
+            }
+        }
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool ReadPoller(bool left, ref Aether.Client.VR.ControllerState state)
+        {
+            var poller = ControllerInputPoller.instance;
+            if (poller == null) return false;
+            if (left)
+            {
+                state.Primary = poller.leftControllerPrimaryButton;
+                state.Secondary = poller.leftControllerSecondaryButton;
+                state.Trigger = poller.leftControllerIndexFloat;
+                state.Stick = poller.leftControllerPrimary2DAxis;
+            }
+            else
+            {
+                state.Primary = poller.rightControllerPrimaryButton;
+                state.Secondary = poller.rightControllerSecondaryButton;
+                state.Trigger = poller.rightControllerIndexFloat;
+                state.Stick = poller.rightControllerPrimary2DAxis;
+            }
+            return true;
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

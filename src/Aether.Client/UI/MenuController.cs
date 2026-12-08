@@ -203,9 +203,9 @@ namespace Aether.Client.UI
                 bool held;
                 switch (MenuPrefs.OpenButton)
                 {
-                    case MenuPrefs.OpenRightSecondary: held = XrInput.Button(false, UnityEngine.XR.CommonUsages.secondaryButton); break;
-                    case MenuPrefs.OpenLeftPrimary: held = XrInput.Button(true, UnityEngine.XR.CommonUsages.primaryButton); break;
-                    default: held = XrInput.Button(true, UnityEngine.XR.CommonUsages.secondaryButton); break;
+                    case MenuPrefs.OpenRightSecondary: held = XrInput.Secondary(false); break;
+                    case MenuPrefs.OpenLeftPrimary: held = XrInput.Primary(true); break;
+                    default: held = XrInput.Secondary(true); break;
                 }
                 if (!held) { _holdTime = 0f; _holdConsumed = false; }
                 else if (!_holdConsumed)
