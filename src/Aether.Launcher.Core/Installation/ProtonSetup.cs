@@ -1,0 +1,119 @@
+using System.Diagnostics;
+using Aether.Launcher.Core.Steam;
+
+namespace Aether.Launcher.Core.Installation;
+
+/// <summary>
+/// Under Proton, Wine loads its own winhttp.dll unless told otherwise, so BepInEx never
+/// starts. The fix is a Steam launch option. This class checks for it and, when Steam
+/// is closed, writes it into Steam's per-user config. On Windows there is nothing to do.
+/// </summary>
+public sealed class ProtonSetup
+{
+    public const string Override = "WINEDLLOVERRIDES=\"winhttp=n,b\"";
+    private static readonly string[] AppPath = { "UserLocalConfigStore", "Software", "Valve", "Steam", "apps", GameInstall.AppId };
+
+    private readonly Func<bool> _isSteamRunning;
+    /// <summary>Why the last <see cref="TryApply"/> returned false.</summary>
+    public string? LastError { get; private set; }
+
+    public ProtonSetup(Func<bool>? isSteamRunning = null) => _isSteamRunning = isSteamRunning ?? IsSteamRunning;
+
+    /// <summary>The launch option to paste into Steam by hand when it cannot be written automatically.</summary>
+    public string LaunchOption => Override + " %command%";
+
+    /// <summary>Adds the override to whatever launch options the user already has.</summary>
+    public static string Merge(string? existing)
+    {
+        var current = (existing ?? "").Trim();
+        if (current.Contains("winhttp", StringComparison.OrdinalIgnoreCase)) return current;
+        if (current.Length == 0) return Override + " %command%";
+        if (current.Contains("%command%", StringComparison.Ordinal)) return Override + " " + current;
+        return Override + " %command% " + current;
+    }
+
+    public bool IsConfigured(GameInstall install)
+    {
+        if (!install.IsProton) return true;
+        var files = ConfigFiles(install);
+        if (files.Count == 0) return false;
+        foreach (var file in files)
+        {
+            try
+            {
+                var options = VdfEditor.Get(File.ReadAllText(file), AppPath, "LaunchOptions");
+                if (options == null || !options.Contains("winhttp", StringComparison.OrdinalIgnoreCase)) return false;
+            }
+            catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
+            {
+                LastError = $"Could not read {file}: {ex.Message}";
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>Writes the launch option for every Steam user on this machine. Each file is backed up first.</summary>
+    /// <returns>False when nothing was changed; see <see cref="LastError"/>.</returns>
+    public bool TryApply(GameInstall install)
+    {
+        LastError = null;
+        if (!install.IsProton) return true;
+        if (_isSteamRunning())
+        {
+            LastError = "Steam is running and would overwrite the change. Close Steam and try again, or paste the launch option in by hand.";
+            return false;
+        }
+        var files = ConfigFiles(install);
+        if (files.Count == 0)
+        {
+            LastError = $"No Steam user configuration was found under {Path.Combine(install.SteamRoot, "userdata")}.";
+            return false;
+        }
+
+        try
+        {
+            // Compute every edit before writing anything, so one bad file changes nothing.
+            var edits = new List<(string file, string text)>();
+            foreach (var file in files)
+            {
+                var text = File.ReadAllText(file);
+                var merged = Merge(VdfEditor.Get(text, AppPath, "LaunchOptions"));
+                edits.Add((file, VdfEditor.Set(text, AppPath, "LaunchOptions", merged)));
+            }
+            foreach (var (file, text) in edits)
+            {
+                File.Copy(file, file + ".aether-backup", overwrite: true);
+                File.WriteAllText(file, text);
+            }
+            return true;
+        }
+        catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
+        {
+            LastError = $"Could not update Steam's configuration: {ex.Message}";
+            return false;
+        }
+    }
+
+    private static List<string> ConfigFiles(GameInstall install)
+    {
+        var userdata = Path.Combine(install.SteamRoot, "userdata");
+        if (string.IsNullOrEmpty(install.SteamRoot) || !Directory.Exists(userdata)) return new List<string>();
+        return Directory.GetDirectories(userdata)
+            .Where(d => Path.GetFileName(d) != "0")
+            .Select(d => Path.Combine(d, "config", "localconfig.vdf"))
+            .Where(File.Exists).ToList();
+    }
+
+    private static bool IsSteamRunning()
+    {
+        foreach (var name in new[] { "steam", "steamwebhelper" })
+        {
+            var processes = Process.GetProcessesByName(name);
+            var any = processes.Length > 0;
+            foreach (var p in processes) p.Dispose();
+            if (any) return true;
+        }
+        return false;
+    }
+}
