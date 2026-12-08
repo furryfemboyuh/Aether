@@ -1,3 +1,7 @@
+AETHER 0.1.5
+
+- New module: WASD. Walk with W, A, S and D when playing without a headset, and hold the right mouse button to look around. It moves the main camera, and pauses in public rooms and while a headset is on.
+
 AETHER 0.1.4
 
 - The launcher gets updates from the newest GitHub release of the project. If GitHub cannot be reached it uses the feed shipped with the launcher.

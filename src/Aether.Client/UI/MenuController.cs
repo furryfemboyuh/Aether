@@ -65,6 +65,8 @@ namespace Aether.Client.UI
         private bool _textHooked;
 
         public bool IsOpen => _open;
+        /// <summary>True while the search box is taking keyboard input.</summary>
+        public bool IsTyping => _open && _searchFocused;
 
         public MenuController(AetherRuntime runtime, IGameAdapter game)
         {

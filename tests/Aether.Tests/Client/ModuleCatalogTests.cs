@@ -14,7 +14,7 @@ public class ModuleCatalogTests
     {
         var names = Modules.Select(m => m.Name).ToList();
         foreach (var expected in new[] { "Theme", "Menu Layout", "Animations", "HUD Layout", "Notifications", "FPS Counter", "Crosshair",
-                     "Performance Stats", "Graphics Tuner", "Hand Trails", "Clock", "Session Timer", "Room Info", "Startup" })
+                     "Performance Stats", "Graphics Tuner", "Hand Trails", "Clock", "Session Timer", "Room Info", "Startup", "WASD" })
             Assert.Contains(expected, names);
     }
 
@@ -48,7 +48,9 @@ public class ModuleCatalogTests
     public void No_module_sits_in_a_gameplay_affecting_category()
     {
         // Movement and World are reserved; shipping something there needs a deliberate decision.
-        Assert.DoesNotContain(Modules, m => m.Category == Category.Movement || m.Category == Category.World);
+        // WASD is the one decided exception: desktop only, and it stops in public rooms (see WasdRulesTests).
+        Assert.Equal(new[] { "WASD" }, Modules.Where(m => m.Category == Category.Movement).Select(m => m.Name));
+        Assert.DoesNotContain(Modules, m => m.Category == Category.World);
     }
 
     [Fact]
