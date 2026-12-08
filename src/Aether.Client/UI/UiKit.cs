@@ -47,8 +47,15 @@ namespace Aether.Client.UI
                 var done = x >= 1f;
                 if (done) Active.RemoveAt(i);
                 // The target may have been destroyed by a rebuild; a tween must never break the frame.
+                // A destroyed Unity object throws MissingReferenceException in the editor but a plain
+                // NullReferenceException in a player build, so both mean "target gone": drop the tween.
                 try { t.Step(1f - Mathf.Pow(1f - x, 3f)); }
-                catch (MissingReferenceException) { if (!done) Active.Remove(t); }
+                catch (Exception ex)
+                {
+                    if (!done) Active.Remove(t);
+                    if (!(ex is MissingReferenceException) && !(ex is NullReferenceException))
+                        Aether.Runtime.Logging.Log.Error("Anim", "An animation step failed and was dropped.", ex);
+                }
             }
         }
 

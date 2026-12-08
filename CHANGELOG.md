@@ -1,3 +1,8 @@
+AETHER 0.1.1
+
+- Fixed Gorilla Tag crashing at startup: BepInEx is now 5.4.23.6, and the launcher replaces an older copy.
+- Fixed the client stopping when a module was switched on or off while its switch was still animating.
+
 AETHER 0.1.0
 
 First release.
