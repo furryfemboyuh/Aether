@@ -113,8 +113,13 @@ namespace Aether.Shared.Profiles
             var dir = Path.Combine(_backupsDir, name);
             Directory.CreateDirectory(dir);
             var stamp = _clock().ToString("yyyyMMdd-HHmmss");
-            var target = Path.Combine(dir, stamp + ".json");
-            for (var n = 2; File.Exists(target); n++) target = Path.Combine(dir, $"{stamp}-{n}.json");
+            // A file that no longer parses is kept for inspection, but not as a backup: the newest
+            // ".json" here is what "restore" brings back, and it must be a real profile.
+            var extension = ".json";
+            try { Load(name); }
+            catch (ProfileCorruptException) { extension = ".corrupt"; }
+            var target = Path.Combine(dir, stamp + extension);
+            for (var n = 2; File.Exists(target); n++) target = Path.Combine(dir, $"{stamp}-{n}{extension}");
             File.Copy(file, target);
 
             var all = Directory.GetFiles(dir, "*.json").OrderByDescending(f => Path.GetFileName(f), StringComparer.Ordinal).ToList();

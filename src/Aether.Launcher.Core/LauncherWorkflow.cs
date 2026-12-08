@@ -17,7 +17,8 @@ public sealed record Snapshot(
     RepairReport? Report,
     bool ProtonConfigured,
     HomeAction Action,
-    bool BepInExCurrent = true);
+    bool BepInExCurrent = true,
+    bool GameRunning = false);
 
 /// <summary>
 /// The launcher's behaviour with no UI attached: find the game, read the feed, decide what
@@ -43,7 +44,7 @@ public sealed class LauncherWorkflow
     public string LauncherVersion => _launcherVersion;
 
     public LauncherWorkflow(IPlatform platform, LauncherSettings settings, LauncherLog log, HttpClient http, string launcherVersion,
-        string bundledFeed, string? cacheDir = null, ReleaseFile? bepInExSource = null, string? settingsPath = null, ProtonSetup? proton = null)
+        string bundledFeed, string? cacheDir = null, ReleaseFile? bepInExSource = null, string? settingsPath = null, ProtonSetup? proton = null, Func<bool>? gameRunning = null)
     {
         _platform = platform;
         Settings = settings;
@@ -58,6 +59,25 @@ public sealed class LauncherWorkflow
         _bepInEx = new BepInExInstaller(_downloader, _cacheDir, bepInExSource);
         _client = new ClientInstaller(_downloader, _cacheDir);
         Proton = proton ?? new ProtonSetup();
+        _gameRunning = gameRunning ?? (() => GameProcess.IsRunning(platform.IsWindows));
+    }
+
+    private readonly Func<bool> _gameRunning;
+
+    /// <summary>
+    /// Records the user's word that the launch option is set. Needed when the launcher cannot see
+    /// it: Steam is running and has not written its config yet, or the game sits outside a Steam library.
+    /// </summary>
+    public void ConfirmLaunchOption()
+    {
+        Settings.LaunchOptionConfirmed = true;
+        TrySaveSettings();
+        _log.Info("Launch option marked as set by the user.");
+    }
+
+    private void EnsureGameClosed()
+    {
+        if (_gameRunning()) throw new GameRunningException();
     }
 
     /// <summary>The feed in use: the one from settings, or the one shipped beside the launcher.</summary>
@@ -102,11 +122,11 @@ public sealed class LauncherWorkflow
             }
         }
 
-        var protonConfigured = install == null || Proton.IsConfigured(install);
+        var protonConfigured = install == null || Settings.LaunchOptionConfirmed || Proton.IsConfigured(install);
         var bepInExCurrent = install == null || !install.BepInExInstalled || _bepInEx.IsCurrent(install);
         var action = HomeDecision.Decide(install, notReady, status, report, protonConfigured, bepInExCurrent);
         _log.Info($"State: {action}. Game: {install?.GameDir ?? "not found"}; build {install?.BuildId ?? "-"}; BepInEx {(install?.BepInExInstalled == true ? "yes" : "no")}; client {install?.AetherVersion ?? "none"}; feed {manifest?.Client.Version ?? "unavailable"}.");
-        return new Snapshot(install, gameMessage, manifest, status, feedError, report, protonConfigured, action, bepInExCurrent);
+        return new Snapshot(install, gameMessage, manifest, status, feedError, report, protonConfigured, action, bepInExCurrent, install != null && _gameRunning());
     }
 
     private (GameInstall? install, string message, bool notReady) Detect()
@@ -148,6 +168,7 @@ public sealed class LauncherWorkflow
     {
         var install = snapshot.Install ?? throw new InvalidOperationException("Gorilla Tag has not been located.");
         var manifest = snapshot.Manifest ?? throw new InvalidOperationException("The update feed is unavailable, so there is nothing to install.");
+        EnsureGameClosed();
 
         if (!_bepInEx.IsCurrent(install))
         {
@@ -172,6 +193,7 @@ public sealed class LauncherWorkflow
     {
         var install = snapshot.Install ?? throw new InvalidOperationException("Gorilla Tag has not been located.");
         var manifest = snapshot.Manifest ?? throw new InvalidOperationException("The update feed is unavailable, so files cannot be repaired.");
+        EnsureGameClosed();
         if (!_bepInEx.IsCurrent(install)) await _bepInEx.InstallAsync(install, progress, ct).ConfigureAwait(false);
         if (install.AetherVersion == manifest.Client.Version) await _client.RepairAsync(install, manifest.Client, progress, ct).ConfigureAwait(false);
         else await _client.InstallAsync(install, manifest.Client, progress, ct, ClientHome.GameSidePath(ClientHome.HostPath(_platform, install), _platform.IsWindows)).ConfigureAwait(false);
@@ -180,6 +202,7 @@ public sealed class LauncherWorkflow
 
     public void UninstallClient(GameInstall install)
     {
+        EnsureGameClosed();
         _client.Uninstall(install);
         _log.Info($"Removed the AETHER client from {install.AetherDir}. BepInEx and your profiles were left in place.");
     }

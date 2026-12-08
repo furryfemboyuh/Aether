@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Aether.Runtime.Events;
 using Aether.Runtime.Logging;
@@ -76,7 +77,8 @@ namespace Aether.Runtime
                 {
                     var setting = module.Settings.FirstOrDefault(s => s.Key == pair.Key);
                     if (setting == null) { Log.Warn("Runtime", $"Profile '{profile.Name}': module '{module.Name}' has no setting '{pair.Key}'; ignored."); continue; }
-                    setting.Load(pair.Value);
+                    try { setting.Load(pair.Value); }
+                    catch (Exception ex) { Log.Error("Runtime", $"Profile '{profile.Name}': setting '{module.Name}.{pair.Key}' could not be applied; its current value is kept.", ex); }
                 }
                 module.Favorite = state.Favorite;
                 module.Keybind = string.IsNullOrEmpty(state.Keybind) ? module.DefaultKeybind : state.Keybind;

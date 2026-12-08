@@ -148,3 +148,29 @@ public class ProfileStoreTests : IDisposable
         Assert.Equal("C", _store.ActiveName);
     }
 }
+
+public class DamagedProfileBackupTests : IDisposable
+{
+    private readonly TempDir _t = new();
+    public void Dispose() => _t.Dispose();
+
+    [Fact]
+    public void Saving_over_a_damaged_file_never_makes_the_damage_the_newest_backup()
+    {
+        var tick = 0; var start = new DateTime(2026, 1, 1, 12, 0, 0);
+        var store = new ProfileStore(_t.File("profiles"), _t.File("backups"), () => start.AddSeconds(tick++));
+        var one = new Profile { Name = "Default" }; one.Modules["A"] = new ModuleState { Enabled = true };
+        store.Save(one);
+        var two = new Profile { Name = "Default" }; two.Modules["B"] = new ModuleState { Enabled = true };
+        store.Save(two);                                   // backs up "one"
+        var file = Path.Combine(_t.File("profiles"), "Default.json");
+        File.WriteAllText(file, "{ this is not json");
+
+        store.Save(new Profile { Name = "Default" });      // must not back up the damaged bytes as a profile
+
+        var latest = store.LatestBackup("Default");
+        Assert.NotNull(latest);
+        Assert.Contains("\"A\"", File.ReadAllText(latest!));
+        Assert.Contains(Directory.GetFiles(Path.Combine(_t.File("backups"), "Default")), f => f.EndsWith(".corrupt"));
+    }
+}

@@ -153,16 +153,21 @@ public class LauncherWorkflowTests : IDisposable
         return path;
     }
 
-    private LauncherWorkflow Workflow(LauncherSettings? settings = null, string bepName = "bep.zip")
+    private Aether.Shared.Models.ReleaseFile BepSource(string bepName)
     {
         var zip = _f.Temp.File(bepName);
         if (!File.Exists(zip))
             using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
                 foreach (var name in new[] { "winhttp.dll", "BepInEx/core/BepInEx.dll" })
                     using (var w = new StreamWriter(archive.CreateEntry(name).Open())) w.Write(bepName);
-        var source = new Aether.Shared.Models.ReleaseFile { Path = "bep.zip", Url = new Uri(zip).AbsoluteUri, Sha256 = Aether.Shared.Hashing.Sha256File(zip) };
+        return new Aether.Shared.Models.ReleaseFile { Path = "bep.zip", Url = new Uri(zip).AbsoluteUri, Sha256 = Aether.Shared.Hashing.Sha256File(zip) };
+    }
+
+    private LauncherWorkflow Workflow(LauncherSettings? settings = null, string bepName = "bep.zip", Func<bool>? gameRunning = null)
+    {
+        var source = BepSource(bepName);
         return new LauncherWorkflow(_f.Platform, settings ?? new LauncherSettings(), new LauncherLog(_f.Temp.File("log.txt")), _http,
-            launcherVersion: "0.1.0", bundledFeed: _feed, cacheDir: _f.Temp.File("cache"), bepInExSource: source, settingsPath: _f.Temp.File("launcher.json"));
+            launcherVersion: "0.1.0", bundledFeed: _feed, cacheDir: _f.Temp.File("cache"), bepInExSource: source, settingsPath: _f.Temp.File("launcher.json"), gameRunning: gameRunning ?? (() => false));
     }
 
     [Fact]
@@ -202,6 +207,45 @@ public class LauncherWorkflowTests : IDisposable
 
         Assert.Equal(HomeAction.Launch, after.Action);
         Assert.Equal("bep-new.zip", File.ReadAllText(Path.Combine(_game, "winhttp.dll")));
+    }
+
+    [Fact]
+    public async Task Nothing_is_installed_repaired_or_removed_while_the_game_is_running()
+    {
+        var running = false;
+        var flow = Workflow(gameRunning: () => running);
+        await flow.InstallOrUpdateAsync(await flow.RefreshAsync(default), null, default);
+        var plugin = Path.Combine(_game, "BepInEx", "plugins", "Aether", "Aether.Plugin.dll");
+        var before = File.ReadAllText(plugin);
+        WriteFeed("0.3.0", "two");
+
+        running = true;
+        var snapshot = await flow.RefreshAsync(default);
+
+        Assert.True(snapshot.GameRunning);
+        await Assert.ThrowsAsync<GameRunningException>(() => flow.InstallOrUpdateAsync(snapshot, null, default));
+        await Assert.ThrowsAsync<GameRunningException>(() => flow.RepairAsync(snapshot, null, default));
+        Assert.Throws<GameRunningException>(() => flow.UninstallClient(snapshot.Install!));
+        Assert.Equal(before, File.ReadAllText(plugin));
+    }
+
+    [Fact]
+    public async Task Saying_the_launch_option_is_set_unlocks_launch_when_the_launcher_cannot_see_it()
+    {
+        _f.Platform.IsWindows = false; // the game is a Windows build under Proton; Steam is running so nothing can be written
+        var settings = new LauncherSettings();
+        LauncherWorkflow Flow() => new(_f.Platform, settings, new LauncherLog(_f.Temp.File("log.txt")), _http, "0.1.0", _feed,
+            cacheDir: _f.Temp.File("cache"), bepInExSource: BepSource("bep.zip"), settingsPath: _f.Temp.File("launcher.json"),
+            proton: new ProtonSetup(() => true), gameRunning: () => false);
+        var flow = Flow();
+        await flow.InstallOrUpdateAsync(await flow.RefreshAsync(default), null, default);
+        var stuck = await flow.RefreshAsync(default);
+        Assert.Equal(HomeAction.ConfigureProton, stuck.Action);
+
+        flow.ConfirmLaunchOption();
+
+        Assert.Equal(HomeAction.Launch, (await flow.RefreshAsync(default)).Action);
+        Assert.True(LauncherSettings.Load(_f.Temp.File("launcher.json")).LaunchOptionConfirmed);
     }
 
     [Fact]

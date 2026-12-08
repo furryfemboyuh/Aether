@@ -129,7 +129,7 @@ public sealed partial class MainViewModel : ObservableObject
             Show(_snapshot);
         }, refreshAfter: false);
 
-        if (_snapshot != null && !_autoUpdateTried && _workflow.Settings.AutoUpdate && _snapshot.Action == HomeAction.Update)
+        if (_snapshot != null && !_autoUpdateTried && _workflow.Settings.AutoUpdate && _snapshot.Action == HomeAction.Update && !_snapshot.GameRunning)
         {
             _autoUpdateTried = true;
             await InstallAsync("Updating AETHER");
@@ -257,6 +257,13 @@ public sealed partial class MainViewModel : ObservableObject
     });
 
     [RelayCommand]
+    private Task ConfirmLaunchOptionAsync() => RunAsync("Saving", () =>
+    {
+        _workflow.ConfirmLaunchOption();
+        return Task.CompletedTask;
+    });
+
+    [RelayCommand]
     private async Task CopyLaunchOptionAsync()
     {
         if (_window?.Clipboard == null) return;
@@ -317,10 +324,17 @@ public sealed partial class MainViewModel : ObservableObject
             await operation();
         }
         catch (Exception ex) when (ex is InstallBlockedException or HashMismatchException or DownloadFailedException or FeedUnavailableException
-                                       or InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException or ProfileCorruptException)
+                                       or GameRunningException or InvalidOperationException or InvalidDataException or IOException or UnauthorizedAccessException or ProfileCorruptException)
         {
             _log.Error($"{what} failed.", ex);
             ErrorText = ex.Message;
+        }
+        catch (Exception ex)
+        {
+            // Not a failure anyone planned for. It still must not take the window down: the user
+            // needs the launcher open to change the setting or read the log that explains it.
+            _log.Error($"{what} failed unexpectedly.", ex);
+            ErrorText = $"{what} failed unexpectedly: {ex.Message} The log has the details.";
         }
         finally
         {

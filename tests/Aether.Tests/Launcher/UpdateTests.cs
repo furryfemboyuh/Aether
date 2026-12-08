@@ -221,3 +221,63 @@ public class UpdateCheckerTests
     public void Unparseable_installed_version_is_treated_as_needing_update()
         => Assert.True(new UpdateChecker().Check(M("0.1.0", "0.1.0"), "0.1.0", "garbage", "1").ClientUpdate);
 }
+
+public class HostileFeedTests : IDisposable
+{
+    private readonly TempDir _t = new();
+    public void Dispose() => _t.Dispose();
+
+    private sealed class TimesOut : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+            => throw new TaskCanceledException("The request was canceled due to the configured HttpClient.Timeout.", new TimeoutException());
+    }
+
+    [Theory]
+    [InlineData("http://")]
+    [InlineData("ftp://example.com/a.dll")]
+    [InlineData("http://exa mple.com/a.dll")]
+    public async Task A_file_url_that_cannot_be_used_makes_the_feed_unavailable_not_a_crash(string url)
+    {
+        var manifest = _t.File("manifest.json");
+        File.WriteAllText(manifest, "{ \"client\": { \"version\": \"0.2.0\", \"files\": [ { \"path\": \"a.dll\", \"url\": \"" + url + "\", \"sha256\": \"ab\", \"size\": 1 } ] } }");
+        using var http = new HttpClient();
+        await Assert.ThrowsAsync<FeedUnavailableException>(() => new FeedClient(http).GetAsync(manifest, default));
+    }
+
+    [Fact]
+    public async Task A_feed_that_times_out_is_unavailable_not_a_crash()
+    {
+        using var http = new HttpClient(new TimesOut());
+        await Assert.ThrowsAsync<FeedUnavailableException>(() => new FeedClient(http).GetAsync("https://example.invalid/manifest.json", default));
+    }
+
+    [Fact]
+    public async Task A_download_that_times_out_fails_as_a_download_not_a_crash()
+    {
+        using var http = new HttpClient(new TimesOut());
+        var file = new Aether.Shared.Models.ReleaseFile { Path = "a.dll", Url = "https://example.invalid/a.dll", Sha256 = new string('a', 64), Size = 1 };
+        await Assert.ThrowsAsync<DownloadFailedException>(() => new Downloader(http).DownloadAsync(file, _t.File("a.dll"), null, default));
+    }
+
+    [Fact]
+    public async Task Cancelling_on_purpose_is_still_a_cancellation()
+    {
+        using var http = new HttpClient(new TimesOut());
+        using var cts = new CancellationTokenSource(); cts.Cancel();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new FeedClient(http).GetAsync("https://example.invalid/manifest.json", cts.Token));
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("{ \"autoUpdate\": \"maybe\" }")]
+    public void Settings_of_the_wrong_shape_fall_back_to_defaults(string content)
+    {
+        var path = _t.File("launcher.json");
+        File.WriteAllText(path, content);
+        var settings = Aether.Launcher.Core.LauncherSettings.Load(path);
+        Assert.NotNull(settings);
+        Assert.True(settings.AutoUpdate);
+    }
+}

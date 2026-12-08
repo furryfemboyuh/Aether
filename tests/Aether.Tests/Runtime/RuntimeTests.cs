@@ -36,10 +36,12 @@ internal class Probe : Module
     public override void OnCleanup() => Calls.Add("cleanup");
 }
 
+/// <summary>Log is process-wide and test classes run in parallel, so lines arrive from other threads while one test reads.</summary>
 internal class CaptureSink : ILogSink
 {
-    public List<(LogLevel level, string source, string message, Exception? ex)> Lines = new();
-    public void Write(LogLevel level, string source, string message, Exception? ex) => Lines.Add((level, source, message, ex));
+    private readonly List<(LogLevel level, string source, string message, Exception? ex)> _lines = new();
+    public List<(LogLevel level, string source, string message, Exception? ex)> Lines { get { lock (_lines) return _lines.ToList(); } }
+    public void Write(LogLevel level, string source, string message, Exception? ex) { lock (_lines) _lines.Add((level, source, message, ex)); }
 }
 
 public class ModuleRegistryTests
@@ -310,5 +312,55 @@ public class ModuleDefaultsTests
         Assert.False(m.EnabledByDefault);
         Assert.False(m.Hidden);
         Assert.Equal("", m.Keybind);
+    }
+}
+
+public class HandlerIsolationTests
+{
+    [Fact]
+    public void A_setting_handler_that_throws_does_not_stop_the_change_or_the_other_handlers()
+    {
+        var setting = new BoolSetting("flag", "Flag", false);
+        var later = 0;
+        setting.Changed += () => throw new InvalidOperationException("handler boom");
+        setting.Changed += () => later++;
+
+        setting.Value = true;
+
+        Assert.True(setting.Value);
+        Assert.Equal(1, later);
+    }
+
+    [Fact]
+    public void Applying_a_profile_carries_on_past_a_setting_whose_handler_throws()
+    {
+        var rt = new AetherRuntime("0.1.0", "100"); var m = new Probe();
+        rt.Modules.Register(m); rt.Start();
+        m.Flag.Changed += () => throw new InvalidOperationException("handler boom");
+        var profile = new Profile { Name = "P" };
+        var state = new ModuleState { Enabled = true };
+        state.Settings["flag"] = true;
+        state.Settings["size"] = 1.5f;
+        profile.Modules["Probe"] = state;
+
+        rt.ApplyProfile(profile);
+
+        Assert.True(m.Enabled);
+        Assert.Equal(1.5f, m.Size.Value);
+    }
+
+    [Fact]
+    public void A_state_listener_that_throws_does_not_stop_the_toggle_or_the_other_listeners()
+    {
+        var registry = new ModuleRegistry(); var m = new Probe();
+        registry.Register(m);
+        var later = 0;
+        registry.StateChanged += _ => throw new InvalidOperationException("listener boom");
+        registry.StateChanged += _ => later++;
+
+        registry.SetEnabled(m, true);
+
+        Assert.True(m.Enabled);
+        Assert.Equal(1, later);
     }
 }

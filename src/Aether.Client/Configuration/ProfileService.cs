@@ -23,6 +23,12 @@ namespace Aether.Client.Configuration
         private bool _applying;
 
         public string Active { get; private set; } = ProfileStore.DefaultName;
+        /// <summary>
+        /// True when the active profile could not be read at startup. Nothing is written until a
+        /// profile loads or a new one is created, so the unreadable file (and every other profile)
+        /// stays exactly as it was found.
+        /// </summary>
+        public bool SavingBlocked { get; private set; }
         public event Action? Changed;
 
         public ProfileService(AetherRuntime runtime, ProfileStore store)
@@ -64,6 +70,7 @@ namespace Aether.Client.Configuration
         public void SaveNow()
         {
             _saveIn = -1f;
+            if (SavingBlocked) return;
             try { _store.Save(_runtime.CaptureProfile(Active)); }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
@@ -79,6 +86,7 @@ namespace Aether.Client.Configuration
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
                 Log.Error("Profiles", "Could not read the profile folder; running with defaults that will not be saved.", ex);
+                SavingBlocked = true;
                 return;
             }
             var firstRun = false;
@@ -88,7 +96,7 @@ namespace Aether.Client.Configuration
                 firstRun = file.Modules.Count == 0;
             }
             catch (FileNotFoundException) { firstRun = true; }
-            catch (ProfileCorruptException) { /* handled by Switch below */ }
+            catch (ProfileCorruptException) { firstRun = false; } // Switch below reports it and tries the backup
 
             if (firstRun)
             {
@@ -99,7 +107,13 @@ namespace Aether.Client.Configuration
                 Log.Info("Profiles", $"Created profile '{name}' with default modules.");
                 return;
             }
-            Switch(name, announce: false);
+            if (Switch(name, announce: false)) return;
+
+            // Nothing was applied, so the current state is not this profile's (or any profile's) content.
+            Active = name;
+            SavingBlocked = true;
+            Log.Error("Profiles", $"Profile '{name}' could not be loaded. AETHER is running with everything off and will not save until you switch to or create another profile.");
+            AetherClient.Notify("Profile not loaded", $"'{name}' could not be read. Changes are not saved until you pick or create another profile.");
         }
 
         /// <summary>Saves the current profile and applies another. A corrupt profile is restored from its newest backup.</summary>
@@ -136,6 +150,7 @@ namespace Aether.Client.Configuration
             try { _runtime.ApplyProfile(profile); }
             finally { _applying = false; }
             Active = profile.Name;
+            SavingBlocked = false;
             Try(() => _store.ActiveName = Active, "remember the active profile");
             if (announce) AetherClient.Notify("Profile", $"Switched to '{Active}'.");
             Changed?.Invoke();
@@ -152,6 +167,7 @@ namespace Aether.Client.Configuration
             if (_saveIn >= 0f) SaveNow();
             if (!Try(() => _store.Save(_runtime.CaptureProfile(name)), "create the profile")) return;
             Active = name;
+            SavingBlocked = false;
             Try(() => _store.ActiveName = Active, "remember the active profile");
             AetherClient.Notify("Profile", $"Created '{name}' from your current setup.");
             Changed?.Invoke();

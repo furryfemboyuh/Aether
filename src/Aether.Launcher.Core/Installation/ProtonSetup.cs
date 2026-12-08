@@ -36,21 +36,21 @@ public sealed class ProtonSetup
     {
         if (!install.IsProton) return true;
         var files = ConfigFiles(install);
-        if (files.Count == 0) return false;
+        // One account is enough: a second Steam login that never played the game has no entry,
+        // and must not keep the launcher asking for a step that is already done.
         foreach (var file in files)
         {
             try
             {
                 var options = VdfEditor.Get(File.ReadAllText(file), AppPath, "LaunchOptions");
-                if (options == null || !options.Contains("winhttp", StringComparison.OrdinalIgnoreCase)) return false;
+                if (options != null && options.Contains("winhttp", StringComparison.OrdinalIgnoreCase)) return true;
             }
             catch (Exception ex) when (ex is FormatException or IOException or UnauthorizedAccessException)
             {
                 LastError = $"Could not read {file}: {ex.Message}";
-                return false;
             }
         }
-        return true;
+        return false;
     }
 
     /// <summary>Writes the launch option for every Steam user on this machine. Each file is backed up first.</summary>
@@ -83,7 +83,8 @@ public sealed class ProtonSetup
             }
             foreach (var (file, text) in edits)
             {
-                File.Copy(file, file + ".aether-backup", overwrite: true);
+                // Keep the copy from before AETHER first touched the file; later runs must not replace it.
+                if (!File.Exists(file + ".aether-backup")) File.Copy(file, file + ".aether-backup");
                 File.WriteAllText(file, text);
             }
             return true;

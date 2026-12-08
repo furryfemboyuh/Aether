@@ -61,7 +61,7 @@ namespace Aether.Runtime.Modules
                 {
                     Log.Error(module.Name, "OnEnable threw; the module stays disabled.", ex);
                     Guard(module, "OnDisable", module.OnDisable);
-                    ModuleFaulted?.Invoke(module, ex);
+                    Events.Handlers.Raise(ModuleFaulted, module, ex, "Registry", "a module fault");
                     return;
                 }
                 _failures[module] = 0;
@@ -79,7 +79,7 @@ namespace Aether.Runtime.Modules
                 _recent.Insert(0, module);
                 if (_recent.Count > RecentLimit) _recent.RemoveRange(RecentLimit, _recent.Count - RecentLimit);
             }
-            StateChanged?.Invoke(module);
+            Events.Handlers.Raise(StateChanged, module, "Registry", "a module state change");
         }
 
         public void Toggle(Module module) => SetEnabled(module, !module.Enabled);
@@ -102,7 +102,7 @@ namespace Aether.Runtime.Modules
                     if (count < MaxConsecutiveFailures) continue;
                     Log.Error(module.Name, "Disabled after repeated failures.");
                     SetEnabled(module, false, false);
-                    ModuleFaulted?.Invoke(module, ex);
+                    Events.Handlers.Raise(ModuleFaulted, module, ex, "Registry", "a module fault");
                 }
             }
         }

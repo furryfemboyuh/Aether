@@ -13,6 +13,8 @@ public sealed class LauncherSettings
     public string FeedUrl { get; set; } = "";
     public bool AutoUpdate { get; set; } = true;
     public bool CloseOnLaunch { get; set; }
+    /// <summary>The user has said the Proton launch option is set in Steam, for setups where the launcher cannot check.</summary>
+    public bool LaunchOptionConfirmed { get; set; }
 
     public static string DefaultPath => Path.Combine(PlatformPaths.ConfigRoot, "launcher.json");
 

@@ -21,7 +21,19 @@ namespace Aether.Client
         public static void Notify(string title, string body)
         {
             Log.Info("Notify", $"{title}: {body}");
-            Hud?.Toast(title, body);
+            if (Hud != null) { Hud.Toast(title, body); return; }
+            // The HUD does not exist until the game's camera does; keep early messages for it.
+            if (Pending.Count < 8) Pending.Add((title, body));
+        }
+
+        private static readonly System.Collections.Generic.List<(string title, string body)> Pending = new System.Collections.Generic.List<(string, string)>();
+
+        /// <summary>Shows messages raised before the HUD existed. Called once the HUD is created.</summary>
+        internal static void FlushPendingNotifications()
+        {
+            if (Hud == null) return;
+            foreach (var (title, body) in Pending) Hud.Toast(title, body);
+            Pending.Clear();
         }
     }
 }

@@ -279,28 +279,35 @@ namespace Aether.Client.UI
 
             if (top != _hover)
             {
-                if (_hover != null) _hover.Hover?.Invoke(false);
+                if (_hover != null) { var was = _hover; Safe(() => was.Hover?.Invoke(false), "hover"); }
                 _hover = top;
-                if (_hover != null) _hover.Hover?.Invoke(true);
+                if (_hover != null) { var now = _hover; Safe(() => now.Hover?.Invoke(true), "hover"); }
             }
 
-            if (state.Valid && state.Pressed && !_wasPressed)
+            // Recorded before any handler runs: a handler that throws must not be called again on
+            // every frame the button stays down.
+            var pressedBefore = _wasPressed;
+            _wasPressed = state.Valid && state.Pressed;
+
+            if (state.Valid && state.Pressed && !pressedBefore)
             {
                 _captured = top;
                 if (top != null)
                 {
                     if (vr) XrInput.Tick(MenuPrefs.PointerIsLeft);
-                    if (top.Drag != null) top.Drag(Across(top.Rect, state.World));
-                    else top.Click?.Invoke();
+                    var at = Across(top.Rect, state.World);
+                    if (top.Drag != null) Safe(() => top.Drag(at), "drag");
+                    else Safe(() => top.Click?.Invoke(), "click");
                 }
                 else if (_searchFocused) { _searchFocused = false; _needsBuild = true; }
             }
             else if (state.Valid && state.Pressed && _captured != null && _captured.Drag != null)
             {
-                _captured.Drag(Across(_captured.Rect, state.World));
+                var captured = _captured;
+                var at = Across(captured.Rect, state.World);
+                if (!Safe(() => captured.Drag!(at), "drag")) _captured = null; // a control that fails once is let go
             }
             if (!state.Pressed) _captured = null;
-            _wasPressed = state.Valid && state.Pressed;
 
             if (state.Valid && Mathf.Abs(state.Scroll) > 0.001f)
             {
@@ -322,6 +329,17 @@ namespace Aether.Client.UI
 
             _beam.SetActive(state.Valid && state.ShowBeam);
             if (state.Valid && state.ShowBeam) DrawBeam(state);
+        }
+
+        /// <summary>Runs a control's handler. A failure is logged and the menu carries on; it never reaches the frame loop.</summary>
+        private static bool Safe(Action handler, string what)
+        {
+            try { handler(); return true; }
+            catch (Exception ex)
+            {
+                Log.Error("Menu", $"A menu {what} handler threw.", ex);
+                return false;
+            }
         }
 
         private void DrawBeam(PointerState state)

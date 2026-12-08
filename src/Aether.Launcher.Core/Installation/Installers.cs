@@ -16,6 +16,13 @@ public sealed class InstallBlockedException : Exception
         : base($"'{System.IO.Path.GetFileName(path)}' is in use ({path}). Close Gorilla Tag and try again.", inner) => Path = path;
 }
 
+/// <summary>Gorilla Tag is running, so its files must not be changed.</summary>
+public sealed class GameRunningException : Exception
+{
+    public GameRunningException()
+        : base("Gorilla Tag is running. Close the game, then try again; changing its files while it runs can break the session.") { }
+}
+
 public sealed record RepairReport(IReadOnlyList<string> Missing, IReadOnlyList<string> Modified)
 {
     public bool Ok => Missing.Count == 0 && Modified.Count == 0;
@@ -216,19 +223,100 @@ public sealed class ClientInstaller
         return result;
     }
 
+    /// <summary>
+    /// Swaps the staged files in so that either all of them land or none do. Each is first
+    /// copied beside its target as ".new"; only when every copy exists are the old files moved
+    /// aside and the new ones renamed into place. Any failure restores what was there.
+    /// </summary>
     private static void Copy(GameInstall install, List<(ReleaseFile file, string staged)> staged, IProgress<InstallProgress>? progress)
     {
-        var done = 0;
-        foreach (var (file, source) in staged)
+        var prepared = new List<string>();   // targets whose ".new" exists
+        var swapped = new List<(string target, bool hadOld)>();
+        string current = install.AetherDir;
+        try
         {
-            var target = Target(install, file);
-            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-            try { File.Copy(source, target, overwrite: true); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { throw new InstallBlockedException(target, ex); }
-            progress?.Report(new InstallProgress("Installing AETHER", file.Path, ++done, staged.Count));
+            foreach (var (file, source) in staged)
+            {
+                current = Target(install, file);
+                Directory.CreateDirectory(Path.GetDirectoryName(current)!);
+                File.Copy(source, current + ".new", overwrite: true);
+                prepared.Add(current);
+            }
+            var done = 0;
+            foreach (var (file, _) in staged)
+            {
+                current = Target(install, file);
+                var hadOld = File.Exists(current);
+                if (hadOld) File.Move(current, current + ".old", overwrite: true);
+                swapped.Add((current, hadOld));
+                File.Move(current + ".new", current);
+                progress?.Report(new InstallProgress("Installing AETHER", file.Path, ++done, staged.Count));
+            }
         }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            foreach (var (target, hadOld) in Enumerable.Reverse(swapped))
+            {
+                try
+                {
+                    if (File.Exists(target + ".old") || !hadOld) File.Delete(target);
+                    if (hadOld && File.Exists(target + ".old")) File.Move(target + ".old", target);
+                }
+                catch (Exception undo) when (undo is IOException or UnauthorizedAccessException) { /* the original failure below is the one to report; Repair fixes what is left */ }
+            }
+            foreach (var target in prepared) TryDelete(target + ".new");
+            throw new InstallBlockedException(current, ex);
+        }
+        foreach (var (target, _) in swapped) TryDelete(target + ".old");
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { File.Delete(path); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* a leftover .old/.new is harmless and removed by the next install */ }
     }
 
     private static string Target(GameInstall install, ReleaseFile file) => Path.Combine(install.AetherDir, Normalize(file.Path));
     private static string Normalize(string relative) => relative.Replace('\\', Path.DirectorySeparatorChar).Replace('/', Path.DirectorySeparatorChar);
+}
+
+/// <summary>Tells whether Gorilla Tag is running, so its files are never changed underneath it.</summary>
+public static class GameProcess
+{
+    public const string ExeName = "Gorilla Tag.exe";
+
+    public static bool IsRunning(bool isWindows)
+    {
+        try
+        {
+            if (isWindows) return System.Diagnostics.Process.GetProcessesByName(Path.GetFileNameWithoutExtension(ExeName)).Length > 0;
+            // Under Proton the game is a Wine process; its command line still names the exe.
+            if (!Directory.Exists("/proc")) return false;
+            foreach (var dir in Directory.EnumerateDirectories("/proc"))
+            {
+                if (!char.IsDigit(Path.GetFileName(dir)[0])) continue;
+                try
+                {
+                    if (CommandLineIsGame(File.ReadAllText(Path.Combine(dir, "cmdline")))) return true;
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* the process ended or belongs to another user: not ours to judge */ }
+            }
+            return false;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception)
+        {
+            return false; // cannot tell; the per-file lock check still applies on Windows
+        }
+    }
+
+    /// <summary>True when a process's argument list starts the game itself (not a tool that merely mentions its folder).</summary>
+    public static bool CommandLineIsGame(string cmdline)
+    {
+        foreach (var arg in cmdline.Split('\0', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var name = arg.Replace('\\', '/');
+            if (name.EndsWith("/" + ExeName, StringComparison.OrdinalIgnoreCase) || string.Equals(name, ExeName, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
+    }
 }

@@ -121,5 +121,9 @@ public sealed class Downloader
         {
             throw new DownloadFailedException($"Download of {uri} was interrupted: {ex.Message}. It will resume next time.", ex);
         }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            throw new DownloadFailedException($"Download of {uri} timed out. It will resume next time.", ex);
+        }
     }
 }

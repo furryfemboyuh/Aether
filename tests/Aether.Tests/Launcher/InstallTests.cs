@@ -108,6 +108,22 @@ public class ClientInstallerTests : InstallTestBase
     }
 
     [Fact]
+    public async Task A_failure_part_way_through_an_update_puts_every_file_back()
+    {
+        await Client().InstallAsync(Install, Release("0.1.0", ("a.dll", "a1"), ("b.dll", "b1")), null, default);
+        // A folder where a new file must go: the pre-check cannot see it, the swap fails on it.
+        Directory.CreateDirectory(Path.Combine(Install.AetherDir, "c.dll"));
+
+        await Assert.ThrowsAsync<InstallBlockedException>(() =>
+            Client().InstallAsync(Install, Release("0.2.0", ("a.dll", "a2"), ("b.dll", "b2"), ("c.dll", "c2")), null, default));
+
+        Assert.Equal("a1", File.ReadAllText(Path.Combine(Install.AetherDir, "a.dll")));
+        Assert.Equal("b1", File.ReadAllText(Path.Combine(Install.AetherDir, "b.dll")));
+        Assert.Equal("0.1.0", File.ReadAllText(Path.Combine(Install.AetherDir, "version.txt")).Trim());
+        Assert.DoesNotContain(Directory.GetFiles(Install.AetherDir), f => f.EndsWith(".new") || f.EndsWith(".old"));
+    }
+
+    [Fact]
     public async Task Bad_hash_in_release_aborts_before_touching_the_install()
     {
         await Client().InstallAsync(Install, Release("0.1.0", ("a.dll", "a1")), null, default);
@@ -298,6 +314,36 @@ public class ProtonSetupTests : IDisposable
         var file = Path.Combine(dir, "localconfig.vdf");
         File.WriteAllText(file, "\"UserLocalConfigStore\" { \"Software\" { \"Valve\" { \"Steam\" { \"apps\" { " + app + " } } } } }");
         return file;
+    }
+
+    [Fact]
+    public void One_account_with_the_option_is_enough()
+    {
+        Config("111", "WINEDLLOVERRIDES=\"winhttp=n,b\" %command%");
+        Config("222", null); // a second Steam account that never played the game
+        Assert.True(new ProtonSetup(() => false).IsConfigured(Proton()));
+    }
+
+    [Fact]
+    public void The_first_backup_of_steams_config_is_never_replaced_by_a_later_one()
+    {
+        var file = Config("111", null);
+        var pristine = File.ReadAllText(file);
+        var setup = new ProtonSetup(() => false);
+        Assert.True(setup.TryApply(Proton()));
+        File.AppendAllText(file, "\n// steam wrote something else here");
+        Assert.True(setup.TryApply(Proton()));
+        Assert.Equal(pristine, File.ReadAllText(file + ".aether-backup"));
+    }
+
+    [Fact]
+    public void A_process_counts_as_the_game_only_when_it_runs_the_game_exe()
+    {
+        Assert.True(GameProcess.CommandLineIsGame("Z:\\steam\\steamapps\\common\\Gorilla Tag\\Gorilla Tag.exe\0-vrmode\0"));
+        Assert.True(GameProcess.CommandLineIsGame("/usr/bin/wine\0/home/u/steamapps/common/Gorilla Tag/Gorilla Tag.exe\0"));
+        Assert.False(GameProcess.CommandLineIsGame("dotnet\0AetherLauncher.dll\0--game\0/home/u/steamapps/common/Gorilla Tag\0"));
+        Assert.False(GameProcess.CommandLineIsGame("/games/Gorilla Tag/UnityCrashHandler64.exe\0"));
+        Assert.False(GameProcess.CommandLineIsGame(""));
     }
 
     [Theory]

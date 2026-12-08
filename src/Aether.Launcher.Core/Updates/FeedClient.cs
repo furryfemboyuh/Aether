@@ -34,9 +34,14 @@ public sealed class FeedClient
                 json = await response.Content.ReadAsStringAsync(ct).ConfigureAwait(false);
             }
         }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException)
+        catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or NotSupportedException)
         {
             throw new FeedUnavailableException($"Could not reach the update feed {uri}: {ex.Message}", ex);
+        }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            // HttpClient reports its own timeout as a cancellation nobody asked for.
+            throw new FeedUnavailableException($"The update feed {uri} did not answer in time.", ex);
         }
 
         UpdateManifest manifest;
@@ -55,12 +60,38 @@ public sealed class FeedClient
             {
                 if (!IsSafeRelativePath(file.Path))
                     throw new FeedUnavailableException($"The update feed {uri} lists an unsafe file path '{file.Path}'. Refusing to use it.");
-                file.Url = Uri.TryCreate(file.Url, UriKind.Absolute, out var absolute) && (absolute.IsFile || absolute.Scheme.StartsWith("http", StringComparison.Ordinal))
-                    ? absolute.AbsoluteUri
-                    : new Uri(uri, file.Url).AbsoluteUri;
+                file.Url = ResolveFileUrl(uri, file).AbsoluteUri;
             }
         }
         return manifest;
+    }
+
+    /// <summary>
+    /// Turns a file's URL into an absolute one, relative to the feed. Only http(s) and local
+    /// files are accepted, and a feed fetched over the network may not point at local or
+    /// network-share files: that would make the launcher copy whatever path a remote server names.
+    /// </summary>
+    private static Uri ResolveFileUrl(Uri feed, ReleaseFile file)
+    {
+        Uri resolved;
+        try
+        {
+            resolved = Uri.TryCreate(file.Url, UriKind.Absolute, out var absolute) && !string.IsNullOrEmpty(absolute.Scheme) && file.Url.Contains("://", StringComparison.Ordinal)
+                ? absolute
+                : new Uri(feed, file.Url);
+        }
+        catch (UriFormatException ex)
+        {
+            throw new FeedUnavailableException($"The update feed {feed} lists an unusable download address '{file.Url}' for {file.Path}.", ex);
+        }
+        var web = resolved.Scheme == Uri.UriSchemeHttp || resolved.Scheme == Uri.UriSchemeHttps;
+        if (web && string.IsNullOrEmpty(resolved.Host))
+            throw new FeedUnavailableException($"The update feed {feed} lists an unusable download address '{file.Url}' for {file.Path}.");
+        if (!web && !resolved.IsFile)
+            throw new FeedUnavailableException($"The update feed {feed} lists '{file.Url}' for {file.Path}; only http, https and local files are supported.");
+        if (resolved.IsFile && !feed.IsFile)
+            throw new FeedUnavailableException($"The update feed {feed} points {file.Path} at a file on this computer or network ('{file.Url}'). Refusing to use it.");
+        return resolved;
     }
 
     private static Uri ToUri(string feed)

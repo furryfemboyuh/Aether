@@ -79,6 +79,7 @@ namespace Aether.Client
             AetherClient.Hud = new Hud();
             AetherClient.Menu = new MenuController(runtime, AetherClient.Game);
             _uiReady = true;
+            AetherClient.FlushPendingNotifications();
             Log.Info("Host", $"Interface ready ({(XrInput.Active ? "VR" : "desktop")} mode).");
         }
 

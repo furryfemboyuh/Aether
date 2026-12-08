@@ -60,6 +60,7 @@
         <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
           <Button Content="Copy" Command="{Binding CopyLaunchOptionCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
           <Button Content="Set automatically" Command="{Binding ApplyLaunchOptionCommand}" IsVisible="{Binding !ProtonConfigured}" />
+          <Button Content="I've set it" Command="{Binding ConfirmLaunchOptionCommand}" IsVisible="{Binding !ProtonConfigured}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
         </StackPanel>
       </Grid>
     </Border>

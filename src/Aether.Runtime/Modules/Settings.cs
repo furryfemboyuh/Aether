@@ -18,7 +18,7 @@ namespace Aether.Runtime.Modules
         /// <summary>Loads a saved value. A value of the wrong shape is logged and the current value kept.</summary>
         public abstract void Load(JToken token);
 
-        protected void RaiseChanged() => Changed?.Invoke();
+        protected void RaiseChanged() => Events.Handlers.Raise(Changed, "Settings", $"setting '{Key}'");
 
         protected void Reject(JToken token)
             => Log.Warn("Settings", $"Setting '{Key}' ignored a saved value of the wrong type: {token.ToString(Newtonsoft.Json.Formatting.None)}");

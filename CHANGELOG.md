@@ -1,3 +1,11 @@
+AETHER 0.1.3
+
+- A setting, menu control or listener that fails is logged and skipped instead of stopping the client.
+- A profile that cannot be read is never written over, and never drags a healthy profile down with it.
+- The launcher will not install, repair or remove anything while Gorilla Tag is running, and an update either lands completely or not at all.
+- A broken update feed or a network timeout shows a message instead of closing the launcher.
+- The Proton launch option step no longer gets stuck: one Steam account with the option is enough, and "I've set it" confirms it by hand.
+
 AETHER 0.1.2
 
 - Right Shift now opens the menu on the monitor's third-person camera, with the mouse; the controller button still opens it in the headset.
