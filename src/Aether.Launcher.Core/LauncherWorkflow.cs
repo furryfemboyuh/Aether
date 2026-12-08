@@ -30,6 +30,7 @@ public sealed class LauncherWorkflow
     private readonly LauncherLog _log;
     private readonly string _launcherVersion;
     private readonly string _bundledFeed;
+    private readonly string? _defaultFeed;
     private readonly string _cacheDir;
     private readonly string? _settingsPath;
     private readonly SteamLocator _locator;
@@ -44,8 +45,9 @@ public sealed class LauncherWorkflow
     public string LauncherVersion => _launcherVersion;
 
     public LauncherWorkflow(IPlatform platform, LauncherSettings settings, LauncherLog log, HttpClient http, string launcherVersion,
-        string bundledFeed, string? cacheDir = null, ReleaseFile? bepInExSource = null, string? settingsPath = null, ProtonSetup? proton = null, Func<bool>? gameRunning = null)
+        string bundledFeed, string? cacheDir = null, ReleaseFile? bepInExSource = null, string? settingsPath = null, ProtonSetup? proton = null, Func<bool>? gameRunning = null, string? defaultFeed = null)
     {
+        _defaultFeed = string.IsNullOrWhiteSpace(defaultFeed) ? null : defaultFeed.Trim();
         _platform = platform;
         Settings = settings;
         _log = log;
@@ -80,8 +82,31 @@ public sealed class LauncherWorkflow
         if (_gameRunning()) throw new GameRunningException();
     }
 
-    /// <summary>The feed in use: the one from settings, or the one shipped beside the launcher.</summary>
-    public string EffectiveFeed => string.IsNullOrWhiteSpace(Settings.FeedUrl) ? _bundledFeed : Settings.FeedUrl.Trim();
+    /// <summary>
+    /// The feed asked first: the one from settings, else the online default this build was
+    /// made with, else the one shipped beside the launcher.
+    /// </summary>
+    public string EffectiveFeed => !string.IsNullOrWhiteSpace(Settings.FeedUrl) ? Settings.FeedUrl.Trim() : _defaultFeed ?? _bundledFeed;
+
+    /// <summary>
+    /// Reads the feed. A feed the user typed is used alone, so a typo is reported rather than hidden.
+    /// The built-in online feed falls back to the copy shipped with the launcher when it cannot be
+    /// reached, so a first install still works offline.
+    /// </summary>
+    private async Task<UpdateManifest> ReadFeedAsync(CancellationToken ct)
+    {
+        if (!string.IsNullOrWhiteSpace(Settings.FeedUrl) || _defaultFeed == null)
+            return await _feed.GetAsync(EffectiveFeed, ct).ConfigureAwait(false);
+        try
+        {
+            return await _feed.GetAsync(_defaultFeed, ct).ConfigureAwait(false);
+        }
+        catch (FeedUnavailableException ex)
+        {
+            _log.Warn(ex.Message + " Using the feed shipped with this launcher instead.");
+            return await _feed.GetAsync(_bundledFeed, ct).ConfigureAwait(false);
+        }
+    }
 
     public void SaveSettings() => Settings.Save(_settingsPath);
 
@@ -103,7 +128,7 @@ public sealed class LauncherWorkflow
         string? feedError = null;
         try
         {
-            manifest = await _feed.GetAsync(EffectiveFeed, ct).ConfigureAwait(false);
+            manifest = await ReadFeedAsync(ct).ConfigureAwait(false);
             status = new UpdateChecker().Check(manifest, _launcherVersion, install?.AetherVersion, install?.BuildId ?? "");
         }
         catch (FeedUnavailableException ex)

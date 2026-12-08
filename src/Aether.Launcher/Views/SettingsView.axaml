@@ -22,7 +22,7 @@
       <Border Classes="card">
         <StackPanel Spacing="10">
           <TextBlock Classes="kicker" Text="UPDATES" />
-          <TextBox Text="{Binding FeedUrl}" Watermark="Update feed URL or file path. Leave empty to use the feed shipped with this launcher." />
+          <TextBox Text="{Binding FeedUrl}" Watermark="Update feed URL or file path. Leave empty to get updates from GitHub." />
           <Grid ColumnDefinitions="*,Auto">
             <StackPanel><TextBlock Text="Update the client automatically" /><TextBlock Classes="dim" FontSize="12" Text="Installs a newer client as soon as the launcher sees one." /></StackPanel>
             <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoUpdate}" />

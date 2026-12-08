@@ -248,6 +248,56 @@ public class LauncherWorkflowTests : IDisposable
         Assert.True(LauncherSettings.Load(_f.Temp.File("launcher.json")).LaunchOptionConfirmed);
     }
 
+    private LauncherWorkflow WithDefaultFeed(string defaultFeed, LauncherSettings? settings = null)
+        => new(_f.Platform, settings ?? new LauncherSettings(), new LauncherLog(_f.Temp.File("log.txt")), _http, "0.1.0", _feed,
+            cacheDir: _f.Temp.File("cache"), bepInExSource: BepSource("bep.zip"), settingsPath: _f.Temp.File("launcher.json"),
+            gameRunning: () => false, defaultFeed: defaultFeed);
+
+    private string WriteOnlineFeed(string version)
+    {
+        var bundled = _feed;
+        var online = Path.Combine(_f.Temp.File("online"), "manifest.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(online)!);
+        File.WriteAllText(online, File.ReadAllText(bundled).Replace("0.2.0", version).Replace("files/Aether.Plugin.dll", new Uri(Path.Combine(_f.Temp.File("feed"), "files", "Aether.Plugin.dll")).AbsoluteUri));
+        return online;
+    }
+
+    [Fact]
+    public async Task With_no_feed_set_the_online_default_is_used_before_the_bundled_one()
+    {
+        var flow = WithDefaultFeed(WriteOnlineFeed("0.9.0"));
+        var snapshot = await flow.RefreshAsync(default);
+        Assert.Equal("0.9.0", snapshot.Manifest!.Client.Version);
+        Assert.Null(snapshot.FeedError);
+    }
+
+    [Fact]
+    public async Task When_the_online_default_cannot_be_reached_the_bundled_feed_still_works()
+    {
+        var flow = WithDefaultFeed(_f.Temp.File("nowhere", "manifest.json"));
+        var snapshot = await flow.RefreshAsync(default);
+        Assert.Equal("0.2.0", snapshot.Manifest!.Client.Version);
+        Assert.Equal(HomeAction.Install, snapshot.Action);
+    }
+
+    [Fact]
+    public async Task A_feed_the_user_typed_is_used_alone_and_its_failure_is_reported()
+    {
+        var flow = WithDefaultFeed(WriteOnlineFeed("0.9.0"), new LauncherSettings { FeedUrl = _f.Temp.File("typo", "manifest.json") });
+        var snapshot = await flow.RefreshAsync(default);
+        Assert.Null(snapshot.Manifest);
+        Assert.NotNull(snapshot.FeedError);
+    }
+
+    [Theory]
+    [InlineData("someone/aether", "https://github.com/someone/aether/releases/latest/download/manifest.json")]
+    [InlineData(" someone/aether ", "https://github.com/someone/aether/releases/latest/download/manifest.json")]
+    [InlineData("", null)]
+    [InlineData("not a repo", null)]
+    [InlineData("a/b/c", null)]
+    public void A_github_repository_name_becomes_its_latest_release_feed(string repo, string? expected)
+        => Assert.Equal(expected, GitHubFeed.UrlFor(repo));
+
     [Fact]
     public async Task New_feed_version_offers_update_and_profiles_survive_it()
     {

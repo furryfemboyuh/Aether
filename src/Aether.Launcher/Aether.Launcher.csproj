@@ -26,6 +26,11 @@
     <ProjectReference Include="..\Aether.Shared\Aether.Shared.csproj" />
   </ItemGroup>
 
+  <!-- "owner/name" of the GitHub repository whose releases carry updates. Set in Directory.Build.props. -->
+  <ItemGroup>
+    <AssemblyMetadata Include="UpdateRepo" Value="$(UpdateRepo)" />
+  </ItemGroup>
+
   <!-- The bundled feed (built by scripts/pack-feed.sh) ships beside the launcher so the first install needs no server. -->
   <ItemGroup>
     <None Include="..\..\feed\**\*" Link="feed\%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" Visible="false" />

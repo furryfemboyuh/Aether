@@ -1,3 +1,4 @@
+using System.Linq;
 using Aether.Launcher.Core;
 using Aether.Launcher.Core.Steam;
 using Aether.Launcher.Core.Updates;
@@ -32,7 +33,11 @@ public sealed class App : Application
             var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
             http.DefaultRequestHeaders.UserAgent.ParseAdd("AetherLauncher/" + version);
             var bundledFeed = Path.Combine(AppContext.BaseDirectory, "feed", "manifest.json");
-            var workflow = new LauncherWorkflow(new RealPlatform(), settings, log, http, version, bundledFeed);
+            var updateRepo = typeof(App).Assembly.GetCustomAttributes(typeof(System.Reflection.AssemblyMetadataAttribute), false)
+                .Cast<System.Reflection.AssemblyMetadataAttribute>().FirstOrDefault(a => a.Key == "UpdateRepo")?.Value;
+            var defaultFeed = GitHubFeed.UrlFor(updateRepo);
+            log.Info(defaultFeed != null ? $"Updates come from {defaultFeed}." : "No GitHub repository is set for updates; using the feed shipped with this launcher.");
+            var workflow = new LauncherWorkflow(new RealPlatform(), settings, log, http, version, bundledFeed, defaultFeed: defaultFeed);
 
             var viewModel = new MainViewModel(workflow, log);
             var window = new MainWindow { DataContext = viewModel };
