@@ -1,3 +1,7 @@
+AETHER 0.1.7
+
+- Controller buttons are read only from Gorilla Tag's own input; the Unity XR fallback is gone.
+
 AETHER 0.1.6
 
 - Controller buttons, trigger and stick are read from Gorilla Tag's own input (ControllerInputPoller), so the menu button works on headset runtimes where Unity's XR input reports nothing.

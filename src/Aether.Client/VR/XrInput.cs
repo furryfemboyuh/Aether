@@ -19,23 +19,21 @@ namespace Aether.Client.VR
     }
 
     /// <summary>
-    /// Reads controller buttons and poses. Buttons come from the game's own input poller when
-    /// there is one, because that works on every headset runtime the game supports; Unity's XR
-    /// input API is the fallback. Read-only.
+    /// Controller input. Buttons, trigger and stick come straight from the game's own input
+    /// poller; Unity's XR devices are used only for the controller pose and haptics. Read-only.
     /// </summary>
     public static class XrInput
     {
-        /// <summary>Set by the game adapter. Null means only Unity's XR devices are used.</summary>
+        /// <summary>Set by the game adapter. Without it no button reads as pressed.</summary>
         public static IControllerSource? Game { get; set; }
 
-        private static bool FromGame(bool left, out ControllerState state)
-        {
-            state = default;
-            return Game != null && Game.TryRead(left, out state);
-        }
+        private static ControllerState Read(bool left)
+            => Game != null && Game.TryRead(left, out var state) ? state : default;
 
-        public static bool Primary(bool left) => (FromGame(left, out var s) && s.Primary) || Button(left, CommonUsages.primaryButton);
-        public static bool Secondary(bool left) => (FromGame(left, out var s) && s.Secondary) || Button(left, CommonUsages.secondaryButton);
+        public static bool Primary(bool left) => Read(left).Primary;
+        public static bool Secondary(bool left) => Read(left).Secondary;
+        public static bool Trigger(bool left) => Read(left).Trigger > 0.6f;
+        public static Vector2 Stick(bool left) => Read(left).Stick;
 
         private static readonly List<InputDevice> Scratch = new List<InputDevice>();
         private static InputDevice _left, _right;
@@ -59,28 +57,6 @@ namespace Aether.Client.VR
             Scratch.Clear();
             InputDevices.GetDevicesAtXRNode(node, Scratch);
             return Scratch.Count > 0 ? Scratch[0] : default;
-        }
-
-        public static bool Button(bool left, InputFeatureUsage<bool> usage)
-        {
-            var device = Device(left);
-            return device.isValid && device.TryGetFeatureValue(usage, out var pressed) && pressed;
-        }
-
-        public static bool Trigger(bool left)
-        {
-            if (FromGame(left, out var game) && game.Trigger > 0.6f) return true;
-            var device = Device(left);
-            if (!device.isValid) return false;
-            if (device.TryGetFeatureValue(CommonUsages.trigger, out var value)) return value > 0.6f;
-            return device.TryGetFeatureValue(CommonUsages.triggerButton, out var pressed) && pressed;
-        }
-
-        public static Vector2 Stick(bool left)
-        {
-            if (FromGame(left, out var game) && game.Stick != Vector2.zero) return game.Stick;
-            var device = Device(left);
-            return device.isValid && device.TryGetFeatureValue(CommonUsages.primary2DAxis, out var axis) ? axis : Vector2.zero;
         }
 
         /// <summary>Controller pose in tracking space.</summary>

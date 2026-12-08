@@ -154,7 +154,7 @@ namespace Aether.Client.Game
             catch (Exception ex)
             {
                 _inputFault = true;
-                Log.Error("Game", "Reading the game's controller input failed; falling back to Unity's XR input for this session.", ex);
+                Log.Error("Game", "Reading the game's controller input failed; controller buttons are off for this session. The keyboard still opens the menu.", ex);
                 return false;
             }
         }
