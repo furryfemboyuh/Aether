@@ -4,7 +4,7 @@
     <Nullable>enable</Nullable>
     <Version>0.1.4</Version>
     <!-- "owner/name" on GitHub. Its newest release is where the launcher looks for updates. Empty = bundled feed only. -->
-    <UpdateRepo></UpdateRepo>
+    <UpdateRepo>furryfemboyuh/Aether</UpdateRepo>
     <Authors>AETHER</Authors>
     <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
   </PropertyGroup>
