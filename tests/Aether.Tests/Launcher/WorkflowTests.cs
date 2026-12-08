@@ -1,0 +1,263 @@
+using Aether.Launcher.Core;
+using Aether.Launcher.Core.Installation;
+using Aether.Launcher.Core.Steam;
+using Aether.Launcher.Core.Updates;
+
+namespace Aether.Tests.Launcher;
+
+public class HomeDecisionTests
+{
+    private static GameInstall Game(bool bep = true, string? aether = "0.1.0", bool proton = false)
+        => new("/g", "100", "/s", "/s", proton, false, bep, aether);
+    private static readonly UpdateStatus Current = new(false, false, true, "");
+    private static readonly RepairReport Clean = new(Array.Empty<string>(), Array.Empty<string>());
+
+    [Fact] public void No_game_means_locate() => Assert.Equal(HomeAction.LocateGame, HomeDecision.Decide(null, false, Current, Clean, true));
+    [Fact] public void Game_still_downloading_means_wait() => Assert.Equal(HomeAction.WaitForDownload, HomeDecision.Decide(null, true, Current, Clean, true));
+    [Fact] public void Missing_bepinex_means_install() => Assert.Equal(HomeAction.Install, HomeDecision.Decide(Game(bep: false), false, Current, Clean, true));
+    [Fact] public void Missing_client_means_install() => Assert.Equal(HomeAction.Install, HomeDecision.Decide(Game(aether: null), false, new(false, true, true, ""), null, true));
+    [Fact] public void Newer_client_means_update() => Assert.Equal(HomeAction.Update, HomeDecision.Decide(Game(), false, new(false, true, true, ""), Clean, true));
+    [Fact] public void Damaged_files_mean_repair() => Assert.Equal(HomeAction.Repair, HomeDecision.Decide(Game(), false, Current, new(new[] { "a.dll" }, Array.Empty<string>()), true));
+    [Fact] public void Proton_without_launch_option_means_finish_setup() => Assert.Equal(HomeAction.ConfigureProton, HomeDecision.Decide(Game(proton: true), false, Current, Clean, false));
+    [Fact] public void Everything_in_place_means_launch() => Assert.Equal(HomeAction.Launch, HomeDecision.Decide(Game(), false, Current, Clean, true));
+    [Fact] public void Feed_unreachable_still_allows_launch_of_an_installed_client() => Assert.Equal(HomeAction.Launch, HomeDecision.Decide(Game(), false, null, null, true));
+    [Fact] public void Feed_unreachable_with_nothing_installed_is_blocked() => Assert.Equal(HomeAction.FeedUnavailable, HomeDecision.Decide(Game(aether: null), false, null, null, true));
+
+    [Fact]
+    public void Client_too_new_for_the_game_blocks_install_and_update()
+    {
+        Assert.Equal(HomeAction.Incompatible, HomeDecision.Decide(Game(aether: null), false, new(false, true, false, ""), null, true));
+        Assert.Equal(HomeAction.Launch, HomeDecision.Decide(Game(), false, new(false, true, false, ""), Clean, true));
+    }
+
+    [Theory]
+    [InlineData(HomeAction.LocateGame, "Locate Game")]
+    [InlineData(HomeAction.Install, "Install")]
+    [InlineData(HomeAction.Update, "Update")]
+    [InlineData(HomeAction.Repair, "Repair")]
+    [InlineData(HomeAction.Launch, "Launch")]
+    [InlineData(HomeAction.ConfigureProton, "Finish Setup")]
+    public void Each_action_has_a_button_label(HomeAction action, string label) => Assert.Equal(label, HomeDecision.Label(action));
+}
+
+public class SelfUpdaterTests
+{
+    [Fact]
+    public void Apply_swaps_in_the_new_file_and_keeps_the_old_one_aside()
+    {
+        using var t = new TempDir();
+        var exe = t.File("AetherLauncher"); var staged = t.File("stage", "AetherLauncher");
+        File.WriteAllText(exe, "old"); Directory.CreateDirectory(Path.GetDirectoryName(staged)!); File.WriteAllText(staged, "new");
+        SelfUpdater.Apply(staged, exe);
+        Assert.Equal("new", File.ReadAllText(exe));
+        Assert.Equal("old", File.ReadAllText(exe + ".old"));
+    }
+
+    [Fact]
+    public void Failed_swap_restores_the_original()
+    {
+        using var t = new TempDir();
+        var exe = t.File("AetherLauncher"); File.WriteAllText(exe, "old");
+        Assert.ThrowsAny<IOException>(() => SelfUpdater.Apply(t.File("missing"), exe));
+        Assert.Equal("old", File.ReadAllText(exe));
+    }
+
+    [Fact]
+    public void Cleanup_removes_a_leftover_old_file()
+    {
+        using var t = new TempDir();
+        var exe = t.File("AetherLauncher"); File.WriteAllText(exe, "x"); File.WriteAllText(exe + ".old", "y");
+        SelfUpdater.CleanupOld(exe);
+        Assert.False(File.Exists(exe + ".old"));
+    }
+
+    [Theory]
+    [InlineData(true, "win-x64/AetherLauncher.exe")]
+    [InlineData(false, "linux-x64/AetherLauncher")]
+    public void Picks_the_file_for_this_platform(bool windows, string expected)
+    {
+        var release = new Aether.Shared.Models.ComponentRelease
+        {
+            Files =
+            {
+                new() { Path = "win-x64/AetherLauncher.exe" },
+                new() { Path = "linux-x64/AetherLauncher" },
+            }
+        };
+        Assert.Equal(expected, SelfUpdater.FileFor(release, windows)?.Path);
+        Assert.Null(SelfUpdater.FileFor(new Aether.Shared.Models.ComponentRelease(), windows));
+    }
+}
+
+public class LauncherLogTests
+{
+    [Fact]
+    public void Lines_go_to_file_and_listeners_with_level_and_exception()
+    {
+        using var t = new TempDir();
+        var log = new LauncherLog(t.File("logs", "launcher.log"));
+        var seen = new List<string>();
+        log.LineWritten += seen.Add;
+        log.Info("hello");
+        log.Error("bad", new InvalidOperationException("why"));
+        var text = File.ReadAllText(t.File("logs", "launcher.log"));
+        Assert.Contains("[INFO] hello", text);
+        Assert.Contains("[ERROR] bad", text);
+        Assert.Contains("InvalidOperationException: why", text);
+        Assert.Equal(2, seen.Count);
+        Assert.Equal(2, log.Recent.Count);
+    }
+
+    [Fact]
+    public void An_unwritable_log_path_does_not_throw_and_still_notifies()
+    {
+        using var t = new TempDir();
+        File.WriteAllText(t.File("blocker"), "x");
+        var log = new LauncherLog(t.File("blocker", "launcher.log"));
+        var seen = 0; log.LineWritten += _ => seen++;
+        log.Info("still here");
+        Assert.True(seen >= 1);
+    }
+}
+
+public class LauncherWorkflowTests : IDisposable
+{
+    private readonly SteamFixture _f = new();
+    private readonly HttpClient _http = new();
+    private readonly string _game;
+    private readonly string _feed;
+
+    public LauncherWorkflowTests()
+    {
+        var root = _f.Temp.File("Steam");
+        _f.Platform.IsWindows = true;
+        _f.Platform.Home = _f.Temp.File("home");
+        _f.Platform.Environment["APPDATA"] = _f.Temp.File("home", "AppData", "Roaming");
+        _f.Platform.DefaultRoots.Add(root);
+        _f.WriteLibraryFolders(root);
+        _game = _f.AddGame(root, buildId: "500");
+        _feed = WriteFeed("0.2.0", "one");
+    }
+
+    public void Dispose() { _http.Dispose(); _f.Dispose(); }
+
+    private string WriteFeed(string version, string content, string minBuild = "")
+    {
+        var dir = _f.Temp.File("feed"); Directory.CreateDirectory(Path.Combine(dir, "files"));
+        var file = Path.Combine(dir, "files", "Aether.Plugin.dll");
+        File.WriteAllText(file, content);
+        var manifest = $"{{ \"client\": {{ \"version\": \"{version}\", \"minGameBuild\": \"{minBuild}\", \"changelog\": \"notes {version}\", \"files\": [ {{ \"path\": \"Aether.Plugin.dll\", \"url\": \"files/Aether.Plugin.dll\", \"sha256\": \"{Aether.Shared.Hashing.Sha256File(file)}\", \"size\": {new FileInfo(file).Length} }} ] }} }}";
+        var path = Path.Combine(dir, "manifest.json");
+        File.WriteAllText(path, manifest);
+        return path;
+    }
+
+    private LauncherWorkflow Workflow(LauncherSettings? settings = null)
+    {
+        var zip = _f.Temp.File("bep.zip");
+        if (!File.Exists(zip))
+            using (var archive = System.IO.Compression.ZipFile.Open(zip, System.IO.Compression.ZipArchiveMode.Create))
+                foreach (var name in new[] { "winhttp.dll", "BepInEx/core/BepInEx.dll" })
+                    using (var w = new StreamWriter(archive.CreateEntry(name).Open())) w.Write("x");
+        var source = new Aether.Shared.Models.ReleaseFile { Path = "bep.zip", Url = new Uri(zip).AbsoluteUri, Sha256 = Aether.Shared.Hashing.Sha256File(zip) };
+        return new LauncherWorkflow(_f.Platform, settings ?? new LauncherSettings(), new LauncherLog(_f.Temp.File("log.txt")), _http,
+            launcherVersion: "0.1.0", bundledFeed: _feed, cacheDir: _f.Temp.File("cache"), bepInExSource: source, settingsPath: _f.Temp.File("launcher.json"));
+    }
+
+    [Fact]
+    public async Task Fresh_machine_goes_from_install_to_launch_and_remembers_the_game_folder()
+    {
+        var flow = Workflow();
+        var first = await flow.RefreshAsync(default);
+        Assert.Equal(HomeAction.Install, first.Action);
+        Assert.Equal("notes 0.2.0", first.Status!.Changelog);
+
+        await flow.InstallOrUpdateAsync(first, null, default);
+        var second = await flow.RefreshAsync(default);
+
+        Assert.Equal(HomeAction.Launch, second.Action);
+        Assert.Equal("0.2.0", second.Install!.AetherVersion);
+        Assert.True(second.Install.BepInExInstalled);
+        Assert.True(second.Report!.Ok);
+        Assert.Equal(Path.GetFullPath(_game), Path.GetFullPath(LauncherSettings.Load(_f.Temp.File("launcher.json")).GameDir!));
+        var home = File.ReadAllText(Path.Combine(_game, "BepInEx", "plugins", "Aether", "home.txt"));
+        Assert.EndsWith("Aether", home);
+    }
+
+    [Fact]
+    public async Task New_feed_version_offers_update_and_profiles_survive_it()
+    {
+        var flow = Workflow();
+        await flow.InstallOrUpdateAsync(await flow.RefreshAsync(default), null, default);
+        var profiles = flow.Profiles((await flow.RefreshAsync(default)).Install!);
+        var mine = new Aether.Shared.Models.Profile { Name = "Mine" }; mine.Ui.Scale = 1.7f;
+        profiles.Save(mine);
+
+        WriteFeed("0.3.0", "two");
+        var snap = await flow.RefreshAsync(default);
+        Assert.Equal(HomeAction.Update, snap.Action);
+        await flow.InstallOrUpdateAsync(snap, null, default);
+
+        var after = await flow.RefreshAsync(default);
+        Assert.Equal(HomeAction.Launch, after.Action);
+        Assert.Equal("0.3.0", after.Install!.AetherVersion);
+        Assert.Equal("two", File.ReadAllText(Path.Combine(_game, "BepInEx", "plugins", "Aether", "Aether.Plugin.dll")));
+        Assert.Equal(1.7f, flow.Profiles(after.Install).Load("Mine").Ui.Scale);
+    }
+
+    [Fact]
+    public async Task Deleted_client_file_is_reported_and_repaired()
+    {
+        var flow = Workflow();
+        await flow.InstallOrUpdateAsync(await flow.RefreshAsync(default), null, default);
+        File.Delete(Path.Combine(_game, "BepInEx", "plugins", "Aether", "Aether.Plugin.dll"));
+        var broken = await flow.RefreshAsync(default);
+        Assert.Equal(HomeAction.Repair, broken.Action);
+        await flow.RepairAsync(broken, null, default);
+        Assert.Equal(HomeAction.Launch, (await flow.RefreshAsync(default)).Action);
+    }
+
+    [Fact]
+    public async Task Unreachable_feed_is_reported_but_an_installed_client_can_still_launch()
+    {
+        var flow = Workflow();
+        await flow.InstallOrUpdateAsync(await flow.RefreshAsync(default), null, default);
+        var offline = Workflow(new LauncherSettings { FeedUrl = _f.Temp.File("nope.json") });
+        var snap = await offline.RefreshAsync(default);
+        Assert.Equal(HomeAction.Launch, snap.Action);
+        Assert.Contains("nope.json", snap.FeedError);
+    }
+
+    [Fact]
+    public async Task Game_too_old_for_the_release_is_incompatible()
+    {
+        WriteFeed("0.2.0", "one", minBuild: "900");
+        Assert.Equal(HomeAction.Incompatible, (await Workflow().RefreshAsync(default)).Action);
+    }
+
+    [Fact]
+    public async Task Remembered_folder_that_no_longer_holds_the_game_falls_back_to_detection()
+    {
+        var snap = await Workflow(new LauncherSettings { GameDir = _f.Temp.File("gone") }).RefreshAsync(default);
+        Assert.NotNull(snap.Install);
+    }
+
+    [Fact]
+    public async Task Still_downloading_game_gives_wait_with_the_reason()
+    {
+        _f.AddGame(_f.Temp.File("Steam"), stateFlags: "1026", withExe: false);
+        File.Delete(Path.Combine(_game, "Gorilla Tag.exe"));
+        var snap = await Workflow().RefreshAsync(default);
+        Assert.Equal(HomeAction.WaitForDownload, snap.Action);
+        Assert.Contains("download", snap.GameMessage, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Uninstall_removes_the_client_and_goes_back_to_install()
+    {
+        var flow = Workflow();
+        await flow.InstallOrUpdateAsync(await flow.RefreshAsync(default), null, default);
+        flow.UninstallClient((await flow.RefreshAsync(default)).Install!);
+        Assert.Equal(HomeAction.Install, (await flow.RefreshAsync(default)).Action);
+    }
+}

@@ -1,0 +1,204 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Aether.Launcher.App"
+             RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <Color x:Key="BgColor">#14151A</Color>
+    <Color x:Key="RailColor">#111217</Color>
+    <Color x:Key="PanelColor">#1C1D25</Color>
+    <Color x:Key="PanelHighColor">#262833</Color>
+    <Color x:Key="StrokeColor">#2B2D38</Color>
+    <SolidColorBrush x:Key="Bg" Color="{StaticResource BgColor}" />
+    <SolidColorBrush x:Key="Rail" Color="{StaticResource RailColor}" />
+    <SolidColorBrush x:Key="Panel" Color="{StaticResource PanelColor}" />
+    <SolidColorBrush x:Key="PanelHigh" Color="{StaticResource PanelHighColor}" />
+    <SolidColorBrush x:Key="Stroke" Color="{StaticResource StrokeColor}" />
+    <SolidColorBrush x:Key="Text" Color="#ECEDF3" />
+    <SolidColorBrush x:Key="TextDim" Color="#8E91A3" />
+    <SolidColorBrush x:Key="Accent" Color="#7C6CFF" />
+    <SolidColorBrush x:Key="Danger" Color="#E5566B" />
+    <SolidColorBrush x:Key="Good" Color="#5BD67A" />
+    <LinearGradientBrush x:Key="AccentGradient" StartPoint="0%,0%" EndPoint="100%,100%">
+      <GradientStop Offset="0" Color="#7C6CFF" />
+      <GradientStop Offset="1" Color="#4C8DFF" />
+    </LinearGradientBrush>
+    <LinearGradientBrush x:Key="AccentGradientHover" StartPoint="0%,0%" EndPoint="100%,100%">
+      <GradientStop Offset="0" Color="#8E80FF" />
+      <GradientStop Offset="1" Color="#62A0FF" />
+    </LinearGradientBrush>
+    <StreamGeometry x:Key="IconHome">M3,11 L12,3 L21,11 V20 a1,1 0 0 1 -1,1 H15 V14 H9 V21 H4 a1,1 0 0 1 -1,-1 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconNotes">M5,3 H15 L19,7 V21 H5 Z M8,10 H16 V11.6 H8 Z M8,13.5 H16 V15.1 H8 Z M8,17 H13 V18.6 H8 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconProfiles">M12,12 a4,4 0 1 0 -0.01,0 Z M4,21 a8,7 0 0 1 16,0 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconSettings">M4,6 H14 V8 H4 Z M17,5 h3 v4 h-3 Z M4,11 H8 V13 H4 Z M11,10 h3 v4 h-3 Z M16,11 H20 V13 H16 Z M4,16 H12 V18 H4 Z M15,15 h3 v4 h-3 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconLogs">M3,4 H21 V20 H3 Z M6,9 L9,12 L6,15 L7.2,16.2 L11.4,12 L7.2,7.8 Z M12,15 H18 V16.6 H12 Z</StreamGeometry>
+    <StreamGeometry x:Key="IconMark">M12,1 L23,12 L12,23 L1,12 Z M12,11 L16.5,15.5 L12,20 L7.5,15.5 Z</StreamGeometry>
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme />
+
+    <Style Selector="TextBlock">
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+      <Setter Property="FontSize" Value="14" />
+    </Style>
+    <Style Selector="TextBlock.dim"><Setter Property="Foreground" Value="{StaticResource TextDim}" /></Style>
+    <Style Selector="TextBlock.kicker">
+      <Setter Property="Foreground" Value="{StaticResource TextDim}" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="LetterSpacing" Value="2" />
+    </Style>
+    <Style Selector="TextBlock.h1">
+      <Setter Property="FontSize" Value="30" />
+      <Setter Property="FontWeight" Value="Bold" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+      <Setter Property="FontSize" Value="22" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="TextBlock.value">
+      <Setter Property="FontSize" Value="17" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+    </Style>
+
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{StaticResource Panel}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Stroke}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="18" />
+    </Style>
+
+    <!-- Buttons -->
+    <Style Selector="Button">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="16,9" />
+      <Setter Property="FontSize" Value="14" />
+      <Setter Property="Background" Value="{StaticResource PanelHigh}" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Transitions">
+        <Transitions><DoubleTransition Property="Opacity" Duration="0:0:0.15" /></Transitions>
+      </Setter>
+    </Style>
+    <Style Selector="Button:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#31343F" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+    </Style>
+    <Style Selector="Button:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#3A3D4A" />
+    </Style>
+    <Style Selector="Button:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource PanelHigh}" />
+      <Setter Property="Foreground" Value="{StaticResource TextDim}" />
+    </Style>
+    <Style Selector="Button:disabled"><Setter Property="Opacity" Value="0.55" /></Style>
+
+    <Style Selector="Button.primary">
+      <Setter Property="Background" Value="{StaticResource AccentGradient}" />
+      <Setter Property="Foreground" Value="White" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="Button.primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource AccentGradientHover}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.primary:pressed /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource AccentGradient}" />
+    </Style>
+    <Style Selector="Button.primary:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource AccentGradient}" />
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.hero">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="MinWidth" Value="220" />
+      <Setter Property="Height" Value="56" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#7A2C3A" />
+    </Style>
+    <Style Selector="Button.chrome">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Width" Value="44" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.chrome.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#C63D52" />
+    </Style>
+
+    <!-- Navigation -->
+    <Style Selector="RadioButton.nav">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Foreground" Value="{StaticResource TextDim}" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Name="bg" CornerRadius="10" Padding="12,10" Margin="0,2" Background="Transparent">
+            <Border.Transitions><Transitions><BrushTransition Property="Background" Duration="0:0:0.15" /></Transitions></Border.Transitions>
+            <Grid ColumnDefinitions="3,26,*">
+              <Border Name="bar" Width="3" Height="18" CornerRadius="1.5" Background="{StaticResource AccentGradient}" Opacity="0" />
+              <Path Grid.Column="1" Data="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" Fill="{TemplateBinding Foreground}"
+                    Width="16" Height="16" Stretch="Uniform" HorizontalAlignment="Center" />
+              <ContentPresenter Grid.Column="2" Content="{TemplateBinding Content}" Margin="8,0,0,0" VerticalAlignment="Center" />
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="RadioButton.nav:pointerover"><Setter Property="Foreground" Value="{StaticResource Text}" /></Style>
+    <Style Selector="RadioButton.nav:pointerover /template/ Border#bg"><Setter Property="Background" Value="#1A1B23" /></Style>
+    <Style Selector="RadioButton.nav:checked">
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <Style Selector="RadioButton.nav:checked /template/ Border#bg"><Setter Property="Background" Value="#22242F" /></Style>
+    <Style Selector="RadioButton.nav:checked /template/ Border#bar"><Setter Property="Opacity" Value="1" /></Style>
+
+    <!-- Pages fade and rise in -->
+    <Style Selector=":is(Control).page">
+      <Setter Property="Opacity" Value="0" />
+      <Setter Property="RenderTransform" Value="translateY(10px)" />
+      <Setter Property="Transitions">
+        <Transitions>
+          <DoubleTransition Property="Opacity" Duration="0:0:0.18" />
+          <TransformOperationsTransition Property="RenderTransform" Duration="0:0:0.18" Easing="CubicEaseOut" />
+        </Transitions>
+      </Setter>
+    </Style>
+    <Style Selector=":is(Control).page.active">
+      <Setter Property="Opacity" Value="1" />
+      <Setter Property="RenderTransform" Value="translateY(0px)" />
+    </Style>
+
+    <Style Selector="TextBox">
+      <Setter Property="Background" Value="{StaticResource Bg}" />
+      <Setter Property="BorderBrush" Value="{StaticResource Stroke}" />
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="12,9" />
+      <Setter Property="Foreground" Value="{StaticResource Text}" />
+    </Style>
+    <Style Selector="ProgressBar">
+      <Setter Property="Foreground" Value="{StaticResource AccentGradient}" />
+      <Setter Property="Background" Value="{StaticResource PanelHigh}" />
+      <Setter Property="CornerRadius" Value="3" />
+      <Setter Property="MinHeight" Value="6" />
+      <Setter Property="Height" Value="6" />
+    </Style>
+    <Style Selector="ToggleSwitch"><Setter Property="OnContent" Value="" /><Setter Property="OffContent" Value="" /></Style>
+    <Style Selector="ListBox"><Setter Property="Background" Value="Transparent" /></Style>
+    <Style Selector="ListBoxItem">
+      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="Padding" Value="14,10" />
+      <Setter Property="Margin" Value="0,2" />
+    </Style>
+  </Application.Styles>
+</Application>

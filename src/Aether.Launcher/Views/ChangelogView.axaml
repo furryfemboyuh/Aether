@@ -1,0 +1,19 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Aether.Launcher.ViewModels"
+             x:Class="Aether.Launcher.Views.ChangelogView"
+             x:DataType="vm:MainViewModel">
+  <Grid RowDefinitions="Auto,*" RowSpacing="16">
+    <StackPanel Orientation="Horizontal" Spacing="14">
+      <TextBlock Classes="h2" Text="Changelog" VerticalAlignment="Center" />
+      <Border Background="#262240" CornerRadius="10" Padding="10,4" VerticalAlignment="Center">
+        <TextBlock Text="{Binding ChangelogVersion}" FontSize="12" Foreground="#B9B0FF" />
+      </Border>
+    </StackPanel>
+    <Border Grid.Row="1" Classes="card" Padding="6">
+      <ScrollViewer Padding="18,14">
+        <SelectableTextBlock Text="{Binding Changelog}" TextWrapping="Wrap" LineHeight="24" FontSize="14" Foreground="{StaticResource Text}" />
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

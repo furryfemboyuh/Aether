@@ -1,0 +1,83 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:Aether.Launcher.ViewModels"
+        xmlns:views="using:Aether.Launcher.Views"
+        x:Class="Aether.Launcher.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="AETHER Launcher"
+        Width="1100" Height="680" MinWidth="980" MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        ExtendClientAreaToDecorationsHint="True"
+        ExtendClientAreaChromeHints="NoChrome"
+        ExtendClientAreaTitleBarHeightHint="-1"
+        SystemDecorations="BorderOnly"
+        Background="{StaticResource Bg}"
+        FontFamily="{StaticResource InterFont}">
+  <Grid ColumnDefinitions="220,*">
+
+    <!-- Rail -->
+    <Border Background="{StaticResource Rail}" BorderBrush="{StaticResource Stroke}" BorderThickness="0,0,1,0" PointerPressed="OnDragAreaPressed">
+      <DockPanel Margin="16,22,16,16">
+        <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="12" Margin="6,0,0,26">
+          <Path Data="{StaticResource IconMark}" Fill="{StaticResource AccentGradient}" Width="26" Height="26" Stretch="Uniform" />
+          <TextBlock Text="AETHER" FontSize="20" FontWeight="Bold" LetterSpacing="5" VerticalAlignment="Center" />
+        </StackPanel>
+
+        <StackPanel DockPanel.Dock="Bottom" Spacing="10">
+          <Button Classes="primary" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" FontSize="12" Padding="10,8"
+                  IsVisible="{Binding LauncherUpdateAvailable}" Command="{Binding UpdateLauncherCommand}" Content="{Binding LauncherUpdateText}" />
+          <TextBlock Classes="dim" FontSize="12" Margin="6,0,0,0">
+            <Run Text="Launcher " /><Run Text="{Binding LauncherVersion}" />
+          </TextBlock>
+        </StackPanel>
+
+        <StackPanel>
+          <TextBlock Classes="kicker" Text="LAUNCHER" Margin="12,0,0,8" />
+          <RadioButton Classes="nav" GroupName="nav" Content="Home" Tag="{StaticResource IconHome}" IsChecked="{Binding IsHome, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Home" />
+          <RadioButton Classes="nav" GroupName="nav" Content="Changelog" Tag="{StaticResource IconNotes}" IsChecked="{Binding IsChangelog, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Changelog" />
+          <RadioButton Classes="nav" GroupName="nav" Content="Profiles" Tag="{StaticResource IconProfiles}" IsChecked="{Binding IsProfiles, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Profiles" />
+          <RadioButton Classes="nav" GroupName="nav" Content="Settings" Tag="{StaticResource IconSettings}" IsChecked="{Binding IsSettings, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Settings" />
+          <RadioButton Classes="nav" GroupName="nav" Content="Logs" Tag="{StaticResource IconLogs}" IsChecked="{Binding IsLogs, Mode=OneWay}" Command="{Binding NavigateCommand}" CommandParameter="Logs" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+
+    <!-- Content -->
+    <Grid Grid.Column="1" RowDefinitions="44,Auto,*">
+      <Border Background="Transparent" PointerPressed="OnDragAreaPressed" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,6,8,0" Spacing="2">
+        <Button Classes="chrome" Click="OnMinimize" ToolTip.Tip="Minimise">
+          <Rectangle Width="11" Height="1.4" Fill="{StaticResource TextDim}" />
+        </Button>
+        <Button Classes="chrome close" Click="OnClose" ToolTip.Tip="Close">
+          <Path Data="M0,0 L10,10 M10,0 L0,10" Stroke="{StaticResource Text}" StrokeThickness="1.4" Width="10" Height="10" />
+        </Button>
+      </StackPanel>
+
+      <!-- Banners -->
+      <StackPanel Grid.Row="1" Margin="28,0,28,0" Spacing="8">
+        <Border IsVisible="{Binding HasError}" Background="#2B1A20" BorderBrush="#6B2F3C" BorderThickness="1" CornerRadius="12" Padding="14,10">
+          <Grid ColumnDefinitions="*,Auto,Auto">
+            <TextBlock Text="{Binding ErrorText}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="#FFC9D0" />
+            <Button Grid.Column="1" Content="View log" Command="{Binding NavigateCommand}" CommandParameter="Logs" Margin="12,0,6,0" Padding="12,6" FontSize="12" />
+            <Button Grid.Column="2" Content="Dismiss" Command="{Binding DismissErrorCommand}" Padding="12,6" FontSize="12" />
+          </Grid>
+        </Border>
+        <Border IsVisible="{Binding HasNotice}" Background="#1B2030" BorderBrush="#2F3B5E" BorderThickness="1" CornerRadius="12" Padding="14,10">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Text="{Binding NoticeText}" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="#C9D6FF" />
+            <Button Grid.Column="1" Content="Dismiss" Command="{Binding DismissNoticeCommand}" Margin="12,0,0,0" Padding="12,6" FontSize="12" />
+          </Grid>
+        </Border>
+      </StackPanel>
+
+      <Panel Grid.Row="2" Margin="28,14,28,24">
+        <views:HomeView Classes="page" Classes.active="{Binding IsHome}" IsVisible="{Binding IsHome}" />
+        <views:ChangelogView Classes="page" Classes.active="{Binding IsChangelog}" IsVisible="{Binding IsChangelog}" />
+        <views:ProfilesView Classes="page" Classes.active="{Binding IsProfiles}" IsVisible="{Binding IsProfiles}" />
+        <views:SettingsView Classes="page" Classes.active="{Binding IsSettings}" IsVisible="{Binding IsSettings}" />
+        <views:LogsView Classes="page" Classes.active="{Binding IsLogs}" IsVisible="{Binding IsLogs}" />
+      </Panel>
+    </Grid>
+  </Grid>
+</Window>

@@ -1,0 +1,61 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Aether.Launcher.ViewModels"
+             x:Class="Aether.Launcher.Views.ProfilesView"
+             x:DataType="vm:MainViewModel">
+  <Grid RowDefinitions="Auto,*,Auto" RowSpacing="16">
+    <StackPanel Spacing="4">
+      <TextBlock Classes="h2" Text="Profiles" />
+      <TextBlock Classes="dim" Text="Each profile stores every module, setting and keybind. The game saves changes automatically; the active profile loads at startup." TextWrapping="Wrap" />
+    </StackPanel>
+
+    <Grid Grid.Row="1" ColumnDefinitions="*,300" ColumnSpacing="14">
+      <Border Classes="card" Padding="8">
+        <Panel>
+        <StackPanel IsVisible="{Binding NoProfiles}" VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="6" MaxWidth="340">
+          <TextBlock Text="No profiles yet" FontWeight="SemiBold" FontSize="16" HorizontalAlignment="Center" />
+          <TextBlock Classes="dim" TextWrapping="Wrap" TextAlignment="Center" Text="The game creates a Default profile the first time it runs with AETHER. You can also make one here with New." />
+        </StackPanel>
+        <ListBox ItemsSource="{Binding Profiles}" SelectedItem="{Binding SelectedProfile}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="vm:ProfileRow">
+              <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="15" />
+                  <TextBlock Classes="dim" Text="{Binding Summary}" FontSize="12" />
+                </StackPanel>
+                <Border Grid.Column="1" IsVisible="{Binding IsActive}" Background="#262240" CornerRadius="9" Padding="10,3" VerticalAlignment="Center">
+                  <TextBlock Text="Active" FontSize="11" Foreground="#B9B0FF" />
+                </Border>
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        </Panel>
+      </Border>
+
+      <Border Grid.Column="1" Classes="card">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="kicker" Text="NAME" />
+          <TextBox Text="{Binding ProfileNameInput}" Watermark="Name for new, copy or rename" MaxLength="40" />
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="8" RowDefinitions="Auto,Auto,Auto" RowSpacing="8">
+            <Button Classes="primary" Content="New" Command="{Binding NewProfileCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+            <Button Grid.Column="1" Content="Duplicate" Command="{Binding DuplicateProfileCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+            <Button Grid.Row="1" Content="Rename" Command="{Binding RenameProfileCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+            <Button Grid.Row="1" Grid.Column="1" Content="Set active" Command="{Binding ActivateProfileCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+            <Button Grid.Row="2" Content="Import..." Command="{Binding ImportProfileCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+            <Button Grid.Row="2" Grid.Column="1" Content="Export..." Command="{Binding ExportProfileCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+          </Grid>
+          <Separator Background="{StaticResource Stroke}" Margin="0,4" />
+          <Button Content="Restore last backup" Command="{Binding RestoreProfileCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+          <Button Classes="danger" Content="Delete profile" Command="{Binding DeleteProfileCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+        </StackPanel>
+      </Border>
+    </Grid>
+
+    <Grid Grid.Row="2" ColumnDefinitions="*,Auto">
+      <TextBlock Classes="dim" Text="{Binding ProfilesHint}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+      <Button Grid.Column="1" Content="Open data folder" Command="{Binding OpenDataFolderCommand}" />
+    </Grid>
+  </Grid>
+</UserControl>

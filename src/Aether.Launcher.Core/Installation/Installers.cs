@@ -94,7 +94,7 @@ public sealed class BepInExInstaller
         Directory.CreateDirectory(Path.Combine(install.BepInExDir, "plugins"));
     }
 
-    internal static IProgress<DownloadProgress>? Relay(IProgress<InstallProgress>? progress, string stage, string file)
+    public static IProgress<DownloadProgress>? Relay(IProgress<InstallProgress>? progress, string stage, string file)
         => progress == null ? null : new RelayProgress(p => progress.Report(new InstallProgress(stage, file, p.Received, p.Total)));
 
     private sealed class RelayProgress : IProgress<DownloadProgress>

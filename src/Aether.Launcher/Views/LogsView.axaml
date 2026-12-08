@@ -1,0 +1,24 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Aether.Launcher.ViewModels"
+             x:Class="Aether.Launcher.Views.LogsView"
+             x:DataType="vm:MainViewModel">
+  <Grid RowDefinitions="Auto,*" RowSpacing="16">
+    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+      <TextBlock Classes="h2" Text="Logs" VerticalAlignment="Center" />
+      <Button Grid.Column="1" Content="Copy all" Command="{Binding CopyLogCommand}" />
+      <Button Grid.Column="2" Content="Open log folder" Command="{Binding OpenLogFolderCommand}" />
+    </Grid>
+    <Border Grid.Row="1" Classes="card" Padding="6" Background="#101116">
+      <ScrollViewer Name="Scroller" Padding="14,10" HorizontalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding LogLines}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <SelectableTextBlock Text="{Binding}" FontFamily="Cascadia Mono,Consolas,DejaVu Sans Mono,monospace" FontSize="12" Foreground="#B8BBCB" LineHeight="18" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Border>
+  </Grid>
+</UserControl>

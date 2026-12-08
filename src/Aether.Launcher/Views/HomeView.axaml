@@ -1,0 +1,87 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Aether.Launcher.ViewModels"
+             x:Class="Aether.Launcher.Views.HomeView"
+             x:DataType="vm:MainViewModel">
+  <Grid RowDefinitions="*,Auto,Auto" RowSpacing="14">
+
+    <!-- Hero -->
+    <Border CornerRadius="18" ClipToBounds="True" BorderBrush="{StaticResource Stroke}" BorderThickness="1">
+      <Border.Background>
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Offset="0" Color="#232038" />
+          <GradientStop Offset="0.55" Color="#1A1C29" />
+          <GradientStop Offset="1" Color="#172236" />
+        </LinearGradientBrush>
+      </Border.Background>
+      <Panel>
+        <Ellipse Width="520" Height="520" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-260,-160,0" Opacity="0.35">
+          <Ellipse.Fill>
+            <RadialGradientBrush>
+              <GradientStop Offset="0" Color="#7C6CFF" />
+              <GradientStop Offset="1" Color="#007C6CFF" />
+            </RadialGradientBrush>
+          </Ellipse.Fill>
+        </Ellipse>
+        <Path Data="{StaticResource IconMark}" Fill="#12FFFFFF" Width="250" Height="250" Stretch="Uniform" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,50,0" />
+
+        <Grid RowDefinitions="*,Auto" Margin="34,30,34,26">
+          <StackPanel VerticalAlignment="Center" Spacing="10" MaxWidth="560" HorizontalAlignment="Left">
+            <TextBlock Classes="kicker" Text="GORILLA TAG" />
+            <TextBlock Classes="h1" Text="{Binding Headline}" />
+            <TextBlock Classes="dim" Text="{Binding StatusText}" TextWrapping="Wrap" FontSize="15" LineHeight="22" />
+            <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,14,0,0">
+              <Button Classes="primary hero" Content="{Binding ActionLabel}" Command="{Binding PrimaryCommand}" />
+              <Button Content="Refresh" Height="56" Padding="22,0" CornerRadius="14" VerticalContentAlignment="Center" Command="{Binding RefreshCommand}" />
+            </StackPanel>
+          </StackPanel>
+
+          <StackPanel Grid.Row="1" Spacing="8" IsVisible="{Binding IsBusy}">
+            <TextBlock Classes="dim" Text="{Binding ProgressText}" FontSize="12" TextTrimming="CharacterEllipsis" />
+            <ProgressBar Value="{Binding Progress}" IsIndeterminate="{Binding ProgressIndeterminate}" Minimum="0" Maximum="100" />
+          </StackPanel>
+        </Grid>
+      </Panel>
+    </Border>
+
+    <!-- Proton step -->
+    <Border Grid.Row="1" Classes="card" IsVisible="{Binding ShowProton}">
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+        <StackPanel Spacing="6">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Ellipse Width="8" Height="8" Fill="{StaticResource Good}" IsVisible="{Binding ProtonConfigured}" VerticalAlignment="Center" />
+            <Ellipse Width="8" Height="8" Fill="#F2B544" IsVisible="{Binding !ProtonConfigured}" VerticalAlignment="Center" />
+            <TextBlock Text="Steam launch option (Proton)" FontWeight="SemiBold" />
+          </StackPanel>
+          <TextBlock Classes="dim" TextWrapping="Wrap" FontSize="13"
+                     Text="On Linux the game needs this option so it loads AETHER. Set it automatically while Steam is closed, or paste it into Gorilla Tag's Properties in Steam." />
+          <TextBox Text="{Binding ProtonOption}" IsReadOnly="True" FontFamily="monospace" FontSize="12" Margin="0,4,0,0" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="8" VerticalAlignment="Center">
+          <Button Content="Copy" Command="{Binding CopyLaunchOptionCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+          <Button Content="Set automatically" Command="{Binding ApplyLaunchOptionCommand}" IsVisible="{Binding !ProtonConfigured}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+
+    <!-- Facts -->
+    <Grid Grid.Row="2" ColumnDefinitions="*,*,*,*" ColumnSpacing="12" RowDefinitions="Auto,Auto" RowSpacing="12">
+      <Border Classes="card"><StackPanel Spacing="6"><TextBlock Classes="kicker" Text="GAME BUILD" /><TextBlock Classes="value" Text="{Binding GameBuild}" /></StackPanel></Border>
+      <Border Classes="card" Grid.Column="1"><StackPanel Spacing="6"><TextBlock Classes="kicker" Text="BEPINEX" /><TextBlock Classes="value" Text="{Binding BepInExText}" /></StackPanel></Border>
+      <Border Classes="card" Grid.Column="2"><StackPanel Spacing="6"><TextBlock Classes="kicker" Text="CLIENT INSTALLED" /><TextBlock Classes="value" Text="{Binding ClientText}" /></StackPanel></Border>
+      <Border Classes="card" Grid.Column="3"><StackPanel Spacing="6"><TextBlock Classes="kicker" Text="LATEST CLIENT" /><TextBlock Classes="value" Text="{Binding LatestText}" /></StackPanel></Border>
+
+      <Border Classes="card" Grid.Row="1" Grid.ColumnSpan="4" Padding="18,12">
+        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+          <StackPanel Spacing="3" VerticalAlignment="Center">
+            <TextBlock Classes="kicker" Text="INSTALLATION" />
+            <TextBlock Text="{Binding GamePath}" TextTrimming="CharacterEllipsis" FontSize="13" />
+            <TextBlock Classes="dim" Text="{Binding PlatformText}" FontSize="12" />
+          </StackPanel>
+          <Button Grid.Column="1" Content="Open folder" Command="{Binding OpenGameFolderCommand}" IsEnabled="{Binding HasGame}" VerticalAlignment="Center" />
+          <Button Grid.Column="2" Content="Change" Command="{Binding BrowseCommand}" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</UserControl>
