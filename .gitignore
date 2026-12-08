@@ -1,0 +1,9 @@
+bin/
+obj/
+.superpowers/
+Local.props
+publish/
+*.user
+.vs/
+.idea/
+feed/files/
