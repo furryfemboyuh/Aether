@@ -26,4 +26,15 @@
     <ProjectReference Include="..\..\src\Aether.Launcher.Core\Aether.Launcher.Core.csproj" />
   </ItemGroup>
 
+  <!-- Client tests need the game's Unity assemblies; they are skipped when GameManagedDir is not set. -->
+  <PropertyGroup Condition="'$(GameManagedDir)' != '' And Exists('$(GameManagedDir)/UnityEngine.CoreModule.dll')">
+    <DefineConstants>$(DefineConstants);HAVE_GAME</DefineConstants>
+    <HaveGame>true</HaveGame>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(HaveGame)' == 'true'">
+    <ProjectReference Include="..\..\src\Aether.Client\Aether.Client.csproj" />
+    <Reference Include="UnityEngine.CoreModule"><HintPath>$(GameManagedDir)/UnityEngine.CoreModule.dll</HintPath></Reference>
+    <Reference Include="UnityEngine"><HintPath>$(GameManagedDir)/UnityEngine.dll</HintPath></Reference>
+  </ItemGroup>
+
 </Project>

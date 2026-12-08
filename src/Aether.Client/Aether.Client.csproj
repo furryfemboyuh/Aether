@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <RootNamespace>Aether.Client</RootNamespace>
+    <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+  </PropertyGroup>
+
+  <Target Name="RequireGameManagedDir" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="'$(GameManagedDir)' == '' Or !Exists('$(GameManagedDir)/UnityEngine.CoreModule.dll')"
+           Text="Aether.Client needs the game's assemblies. Copy Local.props.example to Local.props and set GameManagedDir to '&lt;Gorilla Tag&gt;/Gorilla Tag_Data/Managed'." />
+  </Target>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Aether.Shared\Aether.Shared.csproj" />
+    <ProjectReference Include="..\Aether.Runtime\Aether.Runtime.csproj" />
+  </ItemGroup>
+
+  <!-- Referenced from the user's own game install; never copied into the repo or the output. -->
+  <ItemGroup>
+    <GameAssembly Include="UnityEngine;UnityEngine.CoreModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.TextRenderingModule;UnityEngine.TextCoreFontEngineModule;UnityEngine.TextCoreTextEngineModule;UnityEngine.XRModule;UnityEngine.VRModule;UnityEngine.PhysicsModule;UnityEngine.InputLegacyModule;Unity.InputSystem;Unity.TextMeshPro;Assembly-CSharp" />
+    <Reference Include="@(GameAssembly)">
+      <HintPath>$(GameManagedDir)/%(Identity).dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+
+</Project>

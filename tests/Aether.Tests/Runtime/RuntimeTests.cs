@@ -300,3 +300,15 @@ public class RuntimeProfileTests
         Assert.Contains("InvalidOperationException: why", text);
     }
 }
+
+public class ModuleDefaultsTests
+{
+    [Fact]
+    public void Modules_are_off_by_default_and_visible_unless_they_say_otherwise()
+    {
+        var m = new Probe();
+        Assert.False(m.EnabledByDefault);
+        Assert.False(m.Hidden);
+        Assert.Equal("", m.Keybind);
+    }
+}

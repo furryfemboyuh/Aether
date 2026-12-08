@@ -1,0 +1,12 @@
+Library/
+Temp/
+Logs/
+Build/
+UserSettings/
+obj/
+*.csproj
+*.sln
+Assets/Plugins/Aether/*.dll
+Assets/Plugins/Aether/*.dll.meta
+Assets/TextMesh Pro/
+Assets/TextMesh Pro.meta

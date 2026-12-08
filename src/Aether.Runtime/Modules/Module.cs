@@ -22,6 +22,9 @@ namespace Aether.Runtime.Modules
         /// <summary>Key name used when the profile has none, e.g. "F3". Empty for unbound.</summary>
         public virtual string DefaultKeybind => "";
 
+        /// <summary>Whether a brand-new profile starts with this module on.</summary>
+        public virtual bool EnabledByDefault => false;
+
         /// <summary>Modules that are part of the interface itself can hide from the list.</summary>
         public virtual bool Hidden => false;
 

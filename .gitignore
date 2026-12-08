@@ -6,4 +6,4 @@ publish/
 *.user
 .vs/
 .idea/
-feed/files/
+feed/
