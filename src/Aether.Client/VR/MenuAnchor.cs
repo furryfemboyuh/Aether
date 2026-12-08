@@ -16,11 +16,14 @@ namespace Aether.Client.VR
         /// <summary>Call when the menu opens so a floating menu is placed in front of the player again.</summary>
         public void Reset() { _floatPlaced = false; _hasPose = false; }
 
+        /// <param name="vr">False to lock the menu in front of a flat-screen camera.</param>
+        /// <param name="flatView">That camera's transform; the head camera is used when null.</param>
         /// <param name="halfHeight">Half the menu's world height, so it sits above the hand rather than through it.</param>
-        public bool TryGetPose(IGameAdapter game, bool vr, float halfHeight, float dt, out Vector3 position, out Quaternion rotation)
+        public bool TryGetPose(IGameAdapter game, bool vr, float halfHeight, float dt, out Vector3 position, out Quaternion rotation, Transform? flatView = null)
         {
             position = _position; rotation = _rotation;
-            var head = game.Head;
+            // On a flat screen the menu belongs to whichever camera draws that screen.
+            var head = !vr && flatView != null ? flatView : game.Head;
             if (head == null) return false;
 
             Vector3 targetPosition; Quaternion targetRotation;

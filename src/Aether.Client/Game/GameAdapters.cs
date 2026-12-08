@@ -14,6 +14,8 @@ namespace Aether.Client.Game
         /// <summary>True once the game's player objects exist.</summary>
         bool Ready { get; }
         Transform? Head { get; }
+        /// <summary>The camera drawn to the monitor window while a headset is worn (Gorilla Tag's third-person camera), or null if there is none.</summary>
+        Camera? DesktopCamera { get; }
         Transform? LeftHand { get; }
         Transform? RightHand { get; }
         string? LocalPlayerName { get; }
@@ -36,6 +38,7 @@ namespace Aether.Client.Game
                 return _camera != null ? _camera.transform : null;
             }
         }
+        public Camera? DesktopCamera => null;
         public Transform? LeftHand => null;
         public Transform? RightHand => null;
         public string? LocalPlayerName => null;
@@ -81,6 +84,28 @@ namespace Aether.Client.Game
         public bool Ready => TaggerReady();
         public Transform? Head => TaggerReady() ? HeadOf() : null;
         public Transform? LeftHand => TaggerReady() ? LeftOf() : null;
+
+        private Camera? _desktopCamera;
+        private float _nextDesktopCameraSearch;
+        public Camera? DesktopCamera
+        {
+            get
+            {
+                if (!TaggerReady()) return null;
+                if (_desktopCamera == null && Time.unscaledTime >= _nextDesktopCameraSearch)
+                {
+                    _nextDesktopCameraSearch = Time.unscaledTime + 1f; // the search walks a hierarchy; not every frame
+                    _desktopCamera = ThirdPersonCameraOf();
+                }
+                return _desktopCamera != null && _desktopCamera.isActiveAndEnabled ? _desktopCamera : null;
+            }
+        }
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static Camera? ThirdPersonCameraOf()
+        {
+            var rig = GorillaTagger.Instance.thirdPersonCamera;
+            return rig != null ? rig.GetComponentInChildren<Camera>(true) : null;
+        }
         public Transform? RightHand => TaggerReady() ? RightOf() : null;
 
         [MethodImpl(MethodImplOptions.NoInlining)]

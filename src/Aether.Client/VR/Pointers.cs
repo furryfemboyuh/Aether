@@ -45,14 +45,20 @@ namespace Aether.Client.VR
     /// <summary>Mouse pointer for desktop testing: a ray from the camera through the cursor.</summary>
     public sealed class DesktopPointer
     {
-        public PointerState Read(IGameAdapter game, Plane plane)
+        /// <param name="view">The camera the mouse is pointing through; the head camera when null.</param>
+        public PointerState Read(IGameAdapter game, Plane plane, Camera? view = null)
         {
             var state = new PointerState();
             var mouse = Mouse.current;
-            var head = game.Head;
-            if (mouse == null || head == null) return state;
-            var camera = head.GetComponent<Camera>();
-            if (camera == null) camera = Camera.main;
+            if (mouse == null) return state;
+            var camera = view;
+            if (camera == null)
+            {
+                var head = game.Head;
+                if (head == null) return state;
+                camera = head.GetComponent<Camera>();
+                if (camera == null) camera = Camera.main;
+            }
             if (camera == null) return state;
 
             var ray = camera.ScreenPointToRay(mouse.position.ReadValue());

@@ -1,3 +1,8 @@
+AETHER 0.1.2
+
+- Right Shift now opens the menu on the monitor's third-person camera, with the mouse; the controller button still opens it in the headset.
+- Without a headset the HUD shows on the third-person camera too.
+
 AETHER 0.1.1
 
 - Fixed Gorilla Tag crashing at startup: BepInEx is now 5.4.23.6, and the launcher replaces an older copy.

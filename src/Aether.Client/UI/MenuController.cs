@@ -150,8 +150,11 @@ namespace Aether.Client.UI
 
         public void Tick(float dt)
         {
-            var vr = XrInput.Active;
-            ReadToggle(vr, dt);
+            ReadToggle(XrInput.Active, dt);
+            // Opened from the keyboard, the menu lives on the monitor (the third-person camera while a
+            // headset is on) and takes the mouse; opened from a controller it lives in the headset.
+            var vr = XrInput.Active && !_openedFromKeyboard;
+            var flatCamera = vr ? null : FlatCamera();
 
             var target = _open ? 1f : 0f;
             _openT = Theme.Animations ? Mathf.MoveTowards(_openT, target, dt / 0.18f) : target;
@@ -166,8 +169,7 @@ namespace Aether.Client.UI
             if (!vr)
             {
                 // On a flat screen a VR-sized panel is tiny; size it to the window instead.
-                var head = _game.Head;
-                var camera = head != null ? head.GetComponent<Camera>() : null;
+                var camera = flatCamera;
                 if (camera != null)
                 {
                     var distance = Mathf.Max(0.45f, MenuPrefs.Distance);
@@ -176,7 +178,7 @@ namespace Aether.Client.UI
                     scale = fit * Mathf.Clamp(MenuPrefs.Scale, 0.5f, 1.3f);
                 }
             }
-            if (!_anchor.TryGetPose(_game, vr, H * scale / 2f, dt, out var position, out var rotation)) return;
+            if (!_anchor.TryGetPose(_game, vr, H * scale / 2f, dt, out var position, out var rotation, flatCamera != null ? flatCamera.transform : null)) return;
             if (!_root.activeSelf) _root.SetActive(true);
             _canvas.SetPositionAndRotation(position, rotation);
             _canvas.localScale = Vector3.one * (scale * Mathf.Lerp(0.86f, 1f, eased));
@@ -189,7 +191,7 @@ namespace Aether.Client.UI
             if (!_open) { _beam.SetActive(false); return; }
             HookText();
             CaptureKey();
-            ReadPointer(vr, dt);
+            ReadPointer(vr, dt, flatCamera);
         }
 
         private void ReadToggle(bool vr, float dt)
@@ -210,19 +212,55 @@ namespace Aether.Client.UI
                     if (_holdTime >= HoldToOpen)
                     {
                         _holdConsumed = true;
-                        Toggle();
+                        SwitchOrToggle(false);
                         XrInput.Tick(MenuPrefs.OpenButton != MenuPrefs.OpenRightSecondary, 0.4f, 0.04f);
                     }
                 }
             }
-            if (_capturingKey == null && Keys.WasPressed(MenuPrefs.DesktopKey)) Toggle();
+            if (_capturingKey == null && Keys.WasPressed(MenuPrefs.DesktopKey)) SwitchOrToggle(true);
         }
 
-        private void ReadPointer(bool vr, float dt)
+        private bool _openedFromKeyboard;
+        private bool _maskChecked;
+
+        /// <summary>Opens the menu on the side that asked for it. If it is already open on the other side it moves there instead of closing.</summary>
+        private void SwitchOrToggle(bool keyboard)
+        {
+            if (_open && _openedFromKeyboard != keyboard)
+            {
+                _openedFromKeyboard = keyboard;
+                _anchor.Reset();
+                _beam.SetActive(false);
+                _needsBuild = true; // the on-screen keyboard only belongs to the headset side
+                return;
+            }
+            _openedFromKeyboard = keyboard;
+            Toggle();
+        }
+
+        /// <summary>The camera that draws the flat screen: the game's third-person camera when it has one, otherwise the head camera.</summary>
+        private Camera? FlatCamera()
+        {
+            var camera = _game.DesktopCamera;
+            if (camera != null)
+            {
+                if (!_maskChecked)
+                {
+                    _maskChecked = true;
+                    if ((camera.cullingMask & (1 << _root.layer)) == 0)
+                        Log.Warn("Menu", $"The third-person camera does not draw layer {_root.layer}, so the menu may not show on the monitor.");
+                }
+                return camera;
+            }
+            var head = _game.Head;
+            return head != null ? head.GetComponent<Camera>() : null;
+        }
+
+        private void ReadPointer(bool vr, float dt, Camera? flatCamera)
         {
             // The visible face of a canvas looks down -Z, so the user's side of the plane is -forward.
             var plane = new Plane(-_canvas.forward, _canvas.position);
-            var state = vr ? _vrPointer.Read(_game, plane, dt) : _desktopPointer.Read(_game, plane);
+            var state = vr ? _vrPointer.Read(_game, plane, dt) : _desktopPointer.Read(_game, plane, flatCamera);
 
             Hitbox? top = null;
             if (state.Valid)
@@ -412,7 +450,7 @@ namespace Aether.Client.UI
 
             BuildList();
             BuildDetail();
-            if (_searchFocused && XrInput.Active) BuildKeyboard(p);
+            if (_searchFocused && XrInput.Active && !_openedFromKeyboard) BuildKeyboard(p);
 
             _cursor = UiKit.Icon(_canvas, "cursor", UiKit.Circle, 0, 0, 12, 12, Color.white);
             _cursor.gameObject.SetActive(false);

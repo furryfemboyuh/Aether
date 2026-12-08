@@ -34,7 +34,7 @@ namespace Aether.Client
                 {
                     HandleKeybinds();
                     Anim.Tick(dt);
-                    AetherClient.Hud?.Tick(AetherClient.Game.Head, dt);
+                    AetherClient.Hud?.Tick(HudView(), dt);
                     AetherClient.Menu?.Tick(dt);
                 }
                 runtime.Tick(dt);
@@ -55,6 +55,18 @@ namespace Aether.Client
                 _failed = true;
                 Log.Error("Host", $"AETHER's frame loop failed {MaxConsecutiveFailures} frames in a row and has been stopped for this session.", ex);
             }
+        }
+
+        /// <summary>Without a headset the monitor shows the game's third-person camera, so the HUD goes there; in VR it stays on the head.</summary>
+        private static Transform? HudView()
+        {
+            var game = AetherClient.Game;
+            if (!XrInput.Active)
+            {
+                var desktop = game.DesktopCamera;
+                if (desktop != null) return desktop.transform;
+            }
+            return game.Head;
         }
 
         private void TryCreateUi()
