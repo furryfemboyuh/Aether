@@ -49,13 +49,15 @@ namespace Aether.Client.Modules
     {
         private readonly FloatSetting _scale, _distance, _tilt;
         private readonly ChoiceSetting _attach, _open;
+        private readonly BoolSetting _holdToOpen;
 
         public MenuLayoutModule()
         {
             _scale = Register(new FloatSetting("scale", "Menu scale", 1f, 0.5f, 2f, 0.05f));
             _attach = Register(new ChoiceSetting("attach", "Position", MenuPrefs.AttachOptions, MenuPrefs.AttachLeft));
             _distance = Register(new FloatSetting("distance", "Distance (floating / desktop)", 0.6f, 0.3f, 1.5f, 0.05f));
-            _open = Register(new ChoiceSetting("open", "Open button (hold)", MenuPrefs.OpenOptions, MenuPrefs.OpenLeftSecondary));
+            _open = Register(new ChoiceSetting("open", "Open button", MenuPrefs.OpenOptions, MenuPrefs.OpenLeftSecondary));
+            _holdToOpen = Register(new BoolSetting("holdToOpen", "Hold to open (closes when you let go)", false));
             _tilt = Register(new FloatSetting("tilt", "Pointer angle", 35f, 0f, 70f, 1f));
             foreach (var setting in Settings) setting.Changed += OnChanged;
         }
@@ -76,6 +78,7 @@ namespace Aether.Client.Modules
             MenuPrefs.Attach = _attach.Value;
             MenuPrefs.Distance = _distance.Value;
             MenuPrefs.OpenButton = _open.Value;
+            MenuPrefs.HoldToOpen = _holdToOpen.Value;
             MenuPrefs.PointerTilt = _tilt.Value;
             if (Runtime != null)
             {

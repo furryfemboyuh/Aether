@@ -17,12 +17,10 @@ namespace Aether.Client.VR
         public void Reset() { _floatPlaced = false; _hasPose = false; }
 
         /// <summary>
-        /// The palm's outward direction: the hand's side axis, flipped if needed so it faces the
-        /// viewer. Choosing by the head means the menu always shows its front, whichever way the
-        /// game's hand axes run.
+        /// The direction out of the palm, from the hand's side axis: the left palm faces along
+        /// it and the right palm against it (the same convention hand-thrust mods use).
         /// </summary>
-        public static Vector3 PalmFacing(Vector3 handSide, Vector3 toHead)
-            => Vector3.Dot(handSide, toHead) >= 0f ? handSide : -handSide;
+        public static Vector3 PalmNormal(Vector3 handSide, bool left) => left ? handSide : -handSide;
 
         /// <param name="vr">False to lock the menu in front of a flat-screen camera.</param>
         /// <param name="flatView">That camera's transform; the head camera is used when null.</param>
@@ -48,11 +46,10 @@ namespace Aether.Client.VR
             }
             else if (hand != null && MenuPrefs.Handheld)
             {
-                // Lying in the palm like a held tablet: just off the palm, facing out of it, upright for the eyes.
-                var toHead = (head.position - hand.position).normalized;
-                var normal = PalmFacing(hand.right, toHead);
-                var up = Vector3.ProjectOnPlane(head.up, normal);
-                if (up.sqrMagnitude < 0.01f) up = Vector3.ProjectOnPlane(hand.forward, normal);
+                // Lying in the palm like a held tablet, facing straight out of it and turning with the hand.
+                var normal = PalmNormal(hand.right, handIsLeft == true);
+                var up = Vector3.ProjectOnPlane(hand.forward, normal);
+                if (up.sqrMagnitude < 0.01f) up = Vector3.ProjectOnPlane(hand.up, normal);
                 targetPosition = hand.position + normal * 0.05f;
                 targetRotation = Quaternion.LookRotation(-normal, up.normalized);
                 rigid = true; // held in the hand: it must not trail behind it

@@ -25,7 +25,6 @@ namespace Aether.Client.UI
         private const float RailW = 176f, ListX = 204f, ListW = 420f, DetailX = 636f, DetailW = 308f;
         private const float BodyY = 72f, BodyH = 512f;
         private const float MetresPerUnit = 0.0005f;
-        private const float HoldToOpen = 0.3f;
 
         private const string FilterAll = "All", FilterFavorites = "Favorites", FilterRecent = "Recent";
         private static readonly Color StarOn = new Color(1f, 0.78f, 0.28f);
@@ -56,8 +55,7 @@ namespace Aether.Client.UI
 
         private bool _open;
         private float _openT;
-        private float _holdTime;
-        private bool _holdConsumed;
+        private readonly MenuButton _button = new MenuButton();
         private bool _needsBuild = true;
         private bool _needsList, _needsDetail;
         private Hitbox? _hover, _captured;
@@ -207,16 +205,21 @@ namespace Aether.Client.UI
                     case MenuPrefs.OpenLeftPrimary: held = XrInput.Primary(true); break;
                     default: held = XrInput.Secondary(true); break;
                 }
-                if (!held) { _holdTime = 0f; _holdConsumed = false; }
-                else if (!_holdConsumed)
+                var action = _button.Update(held, MenuPrefs.HoldToOpen);
+                var leftButton = MenuPrefs.OpenButton != MenuPrefs.OpenRightSecondary;
+                switch (action)
                 {
-                    _holdTime += dt;
-                    if (_holdTime >= HoldToOpen)
-                    {
-                        _holdConsumed = true;
+                    case MenuButtonAction.Toggle:
                         SwitchOrToggle(false);
-                        XrInput.Tick(MenuPrefs.OpenButton != MenuPrefs.OpenRightSecondary, 0.4f, 0.04f);
-                    }
+                        XrInput.Tick(leftButton, 0.4f, 0.04f);
+                        break;
+                    case MenuButtonAction.Open:
+                        // Open it, or bring it over from the keyboard side.
+                        if (!_open || _openedFromKeyboard) { SwitchOrToggle(false); XrInput.Tick(leftButton, 0.4f, 0.04f); }
+                        break;
+                    case MenuButtonAction.Close:
+                        if (_open && !_openedFromKeyboard) Close();
+                        break;
                 }
             }
             if (_capturingKey == null && Keys.WasPressed(MenuPrefs.DesktopKey)) SwitchOrToggle(true);

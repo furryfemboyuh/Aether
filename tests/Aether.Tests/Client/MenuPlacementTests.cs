@@ -37,10 +37,49 @@ public class MenuPlacementTests : IDisposable
     }
 
     [Fact]
-    public void The_menu_comes_out_of_the_side_of_the_palm_that_faces_you()
+    public void The_menu_faces_out_of_each_palm()
     {
-        Assert.Equal(Vector3.right, MenuAnchor.PalmFacing(Vector3.right, new Vector3(0.9f, 0.1f, 0f)));
-        Assert.Equal(Vector3.left, MenuAnchor.PalmFacing(Vector3.right, new Vector3(-0.9f, 0.1f, 0f)));
+        Assert.Equal(Vector3.right, MenuAnchor.PalmNormal(Vector3.right, left: true));
+        Assert.Equal(Vector3.left, MenuAnchor.PalmNormal(Vector3.right, left: false));
+    }
+
+    [Fact]
+    public void Hold_to_open_is_off_by_default()
+    {
+        MenuPrefs.HoldToOpen = true;
+        MenuPrefs.Reset();
+        Assert.False(MenuPrefs.HoldToOpen);
+    }
+}
+
+public class MenuButtonTests
+{
+    [Fact]
+    public void A_press_toggles()
+    {
+        var button = new MenuButton();
+        Assert.Equal(MenuButtonAction.Toggle, button.Update(held: true, holdToOpen: false));
+        Assert.Equal(MenuButtonAction.None, button.Update(true, false));
+        Assert.Equal(MenuButtonAction.None, button.Update(false, false));
+        Assert.Equal(MenuButtonAction.Toggle, button.Update(true, false));
+    }
+
+    [Fact]
+    public void Hold_to_open_opens_on_press_and_closes_on_release()
+    {
+        var button = new MenuButton();
+        Assert.Equal(MenuButtonAction.Open, button.Update(true, holdToOpen: true));
+        Assert.Equal(MenuButtonAction.None, button.Update(true, true));
+        Assert.Equal(MenuButtonAction.Close, button.Update(false, true));
+        Assert.Equal(MenuButtonAction.None, button.Update(false, true));
+    }
+
+    [Fact]
+    public void Nothing_happens_while_the_button_is_up()
+    {
+        var button = new MenuButton();
+        Assert.Equal(MenuButtonAction.None, button.Update(false, false));
+        Assert.Equal(MenuButtonAction.None, button.Update(false, true));
     }
 }
 #endif

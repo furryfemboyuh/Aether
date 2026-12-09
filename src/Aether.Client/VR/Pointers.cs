@@ -33,10 +33,12 @@ namespace Aether.Client.VR
         public static float PointerTilt = 35f;
         public static string OpenButton = OpenLeftSecondary;
         public static string DesktopKey = "RightShift";
+        /// <summary>When on, the menu stays open only while the open button is held.</summary>
+        public static bool HoldToOpen;
 
         public static void Reset()
         {
-            Scale = 1f; Distance = 0.6f; Attach = AttachLeft; PointerTilt = 35f; OpenButton = OpenLeftSecondary; DesktopKey = "RightShift";
+            Scale = 1f; Distance = 0.6f; Attach = AttachLeft; PointerTilt = 35f; OpenButton = OpenLeftSecondary; DesktopKey = "RightShift"; HoldToOpen = false;
         }
 
         /// <summary>The hand that points: the one not holding the menu.</summary>
