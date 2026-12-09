@@ -59,6 +59,13 @@ namespace Aether.Client.VR
             return Scratch.Count > 0 ? Scratch[0] : default;
         }
 
+        /// <summary>Battery level 0..1 of the device at a node, or null when the runtime does not report one.</summary>
+        public static float? Battery(XRNode node)
+        {
+            var device = node == XRNode.LeftHand ? Device(true) : node == XRNode.RightHand ? Device(false) : First(node);
+            return device.isValid && device.TryGetFeatureValue(CommonUsages.batteryLevel, out var level) ? level : (float?)null;
+        }
+
         /// <summary>Controller pose in tracking space.</summary>
         public static bool TryPose(bool left, out Vector3 position, out Quaternion rotation)
         {

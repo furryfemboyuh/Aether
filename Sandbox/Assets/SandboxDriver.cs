@@ -113,6 +113,25 @@ public sealed class SandboxDriver : MonoBehaviour
         menu.Close();
         yield return Wait(0.5f);
 
+        // The utility modules: switch them all on, take a screenshot through the module, switch them off.
+        var useful = new[] { "Speedometer", "Battery", "Position", "Stopwatch", "Volume", "Break Reminder", "Desktop FOV", "Frame Limit", "Room Alerts", "Screenshot" };
+        foreach (var name in useful)
+        {
+            var module = runtime.Modules.Find(name);
+            if (module == null) { Debug.LogError("Missing module " + name); continue; }
+            runtime.Modules.SetEnabled(module, true);
+        }
+        yield return Wait(1.5f);
+        yield return Shot(outDir, "10-utility-modules");
+        var shots = Aether.Client.Modules.ScreenshotModule.Folder;
+        _useful = $"screenshotsSaved={(Directory.Exists(shots) ? Directory.GetFiles(shots, "*.png").Length : 0)}\nscreenshotStillOn={runtime.Modules.Find("Screenshot")?.Enabled}\n";
+        foreach (var name in useful)
+        {
+            var module = runtime.Modules.Find(name);
+            if (module != null) runtime.Modules.SetEnabled(module, false);
+        }
+        yield return Wait(0.2f);
+
         // WASD: hold W on a virtual keyboard and check the main camera, and only it, walks forward.
         var wasd = runtime.Modules.Find("WASD");
         var head = AetherClient.Game.Head;
@@ -139,6 +158,7 @@ public sealed class SandboxDriver : MonoBehaviour
 
     private string _watchdogDir;
     private string _wasd = "";
+    private string _useful = "";
 
     /// <summary>An exception inside the shot coroutine ends it silently; never leave the player running forever.</summary>
     private void Watchdog()
@@ -150,7 +170,7 @@ public sealed class SandboxDriver : MonoBehaviour
     private void Finish(string outDir, UnitySink sink)
     {
         File.WriteAllText(Path.Combine(outDir, "result.txt"),
-            _wasd + $"unityErrors={_errors}\naetherErrors={sink.Errors}\naetherWarnings={sink.Warnings}\nmodules={AetherClient.Runtime?.Modules.All.Count ?? 0}\n" +
+            _wasd + _useful + $"unityErrors={_errors}\naetherErrors={sink.Errors}\naetherWarnings={sink.Warnings}\nmodules={AetherClient.Runtime?.Modules.All.Count ?? 0}\n" +
             $"enabled={string.Join(",", AetherClient.Runtime?.Modules.All.Where(m => m.Enabled).Select(m => m.Name) ?? Enumerable.Empty<string>())}\n");
         Application.Quit(_errors + sink.Errors > 0 ? 1 : 0);
     }

@@ -18,7 +18,7 @@
 
   <!-- Referenced from the user's own game install; never copied into the repo or the output. -->
   <ItemGroup>
-    <GameAssembly Include="UnityEngine;UnityEngine.CoreModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.TextRenderingModule;UnityEngine.TextCoreFontEngineModule;UnityEngine.TextCoreTextEngineModule;UnityEngine.XRModule;UnityEngine.VRModule;UnityEngine.PhysicsModule;UnityEngine.InputLegacyModule;Unity.InputSystem;Unity.TextMeshPro;Assembly-CSharp" />
+    <GameAssembly Include="UnityEngine;UnityEngine.CoreModule;UnityEngine.UI;UnityEngine.UIModule;UnityEngine.TextRenderingModule;UnityEngine.TextCoreFontEngineModule;UnityEngine.TextCoreTextEngineModule;UnityEngine.XRModule;UnityEngine.VRModule;UnityEngine.PhysicsModule;UnityEngine.AudioModule;UnityEngine.ScreenCaptureModule;UnityEngine.InputLegacyModule;Unity.InputSystem;Unity.TextMeshPro;Assembly-CSharp" />
     <Reference Include="@(GameAssembly)">
       <HintPath>$(GameManagedDir)/%(Identity).dll</HintPath>
       <Private>false</Private>

@@ -50,6 +50,9 @@ settings. The menu can float in front of you or attach to either hand
 | Performance | Performance Stats, Graphics Tuner |
 | Utility | Clock, Session Timer, Room Info, Startup |
 | Player | Hand Trails (drawn on your screen only) |
+| Player | Speedometer (your own speed and top speed) |
+| Utility | Battery, Position, Stopwatch, Volume, Screenshot (F12), Break Reminder, Room Alerts |
+| Visuals / Performance | Desktop FOV, Frame Limit (desk play only) |
 | Movement | WASD (walk with the keyboard when playing without a headset; paused in public rooms) |
 | Movement, World, Cosmetics | Empty on purpose. See [Scope](#scope). |
 

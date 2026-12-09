@@ -1,3 +1,18 @@
+AETHER 0.1.8
+
+Ten new modules, all local to your own machine:
+
+- Speedometer: your speed and top speed on the HUD, in m/s, km/h or mph.
+- Battery: controller and headset battery on the HUD, with a low-battery warning.
+- Position: your coordinates and compass direction.
+- Stopwatch: times from when it is switched on; bind a key to start and stop.
+- Volume: game volume and mute.
+- Screenshot: F12 saves a picture of the game window to the screenshots folder in your AETHER data folder.
+- Break Reminder: a nudge every 10 to 120 minutes.
+- Room Alerts: a message when you change rooms or players come and go.
+- Desktop FOV: field of view of the picture on your monitor.
+- Frame Limit: caps the frame rate when playing at a desk.
+
 AETHER 0.1.7
 
 - Controller buttons are read only from Gorilla Tag's own input; the Unity XR fallback is gone.
