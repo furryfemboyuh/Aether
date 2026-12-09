@@ -1,3 +1,9 @@
+AETHER 0.1.23
+
+- One press of the open button now opens and closes the menu.
+- Menu Layout: new Hold to open checkbox keeps the menu open only while the button is held.
+- The handheld menu now faces straight out of the palm and turns with your hand.
+
 AETHER 0.1.22
 
 - Menu Layout: two new positions, Handheld left and Handheld right, put the menu in the palm of that hand.
