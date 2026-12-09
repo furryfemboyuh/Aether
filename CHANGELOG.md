@@ -1,3 +1,7 @@
+AETHER 0.1.22
+
+- Menu Layout: two new positions, Handheld left and Handheld right, put the menu in the palm of that hand.
+
 AETHER 0.1.21
 
 - Fun category now shows in the menu: head mods (spin, spaz, backwards, broken neck, head bang), Flip Hands, and camera mods (third person, flip, nausea, freecam, camera FOV).
