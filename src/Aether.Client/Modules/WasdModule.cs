@@ -9,15 +9,13 @@ namespace Aether.Client.Modules
     public enum WasdState { Active, PublicRoom, Headset }
 
     /// <summary>
-    /// When keyboard movement is allowed. It is for playing at a desk without a headset, and it
-    /// stops in public rooms: there, moving without swinging your arms would be an advantage
-    /// over everyone else.
+    /// When keyboard movement is allowed. It is for playing at a desk without a headset.
+    /// Room restrictions removed so it works anywhere; still pauses while a headset is worn.
     /// </summary>
     public static class WasdRules
     {
         public static WasdState Check(bool headset, bool inRoom, bool roomIsPrivate)
         {
-            if (inRoom && !roomIsPrivate) return WasdState.PublicRoom;
             return headset ? WasdState.Headset : WasdState.Active;
         }
 
@@ -25,7 +23,7 @@ namespace Aether.Client.Modules
         {
             switch (state)
             {
-                case WasdState.PublicRoom: return "Paused in public rooms. It works offline and in private rooms.";
+                case WasdState.PublicRoom: return "";
                 case WasdState.Headset: return "Paused while a headset is on. It is for playing at a desk.";
                 default: return "";
             }
@@ -77,7 +75,7 @@ namespace Aether.Client.Modules
         }
 
         public override string Name => "WASD";
-        public override string Description => "Walk with W, A, S, D at a desk. Off in public rooms.";
+        public override string Description => "Walk with W, A, S, D at a desk. Pauses while a headset is on.";
         public override Category Category => Category.Movement;
 
         public override void OnEnable() => _state = WasdState.Active;

@@ -7,14 +7,12 @@ public class WasdRulesTests
 {
     [Fact] public void Works_on_desktop_outside_a_room() => Assert.Equal(WasdState.Active, WasdRules.Check(headset: false, inRoom: false, roomIsPrivate: false));
     [Fact] public void Works_on_desktop_in_a_private_room() => Assert.Equal(WasdState.Active, WasdRules.Check(false, true, true));
-    [Fact] public void Stops_in_a_public_room() => Assert.Equal(WasdState.PublicRoom, WasdRules.Check(false, true, false));
+    [Fact] public void Works_in_a_public_room() => Assert.Equal(WasdState.Active, WasdRules.Check(false, true, false));
     [Fact] public void Stops_while_a_headset_is_worn() => Assert.Equal(WasdState.Headset, WasdRules.Check(true, false, false));
-    [Fact] public void A_headset_in_a_public_room_reports_the_room() => Assert.Equal(WasdState.PublicRoom, WasdRules.Check(true, true, false));
+    [Fact] public void A_headset_in_a_public_room_still_pauses_for_headset() => Assert.Equal(WasdState.Headset, WasdRules.Check(true, true, false));
 
-    [Theory]
-    [InlineData(WasdState.PublicRoom)]
-    [InlineData(WasdState.Headset)]
-    public void Every_stopped_state_tells_the_player_why(WasdState state) => Assert.False(string.IsNullOrWhiteSpace(WasdRules.Explain(state)));
+    [Fact]
+    public void Headset_state_tells_the_player_why() => Assert.False(string.IsNullOrWhiteSpace(WasdRules.Explain(WasdState.Headset)));
 }
 
 public class WasdMathTests

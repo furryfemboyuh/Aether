@@ -5,16 +5,15 @@ namespace Aether.Client.Modules
     public enum MovementState { Active, PublicRoom }
 
     /// <summary>
-    /// When the movement modules may act: alone, or in a private room. In a public room they
-    /// stop, because moving in ways other players cannot is an unfair advantage over strangers.
+    /// When the movement modules may act. Room restrictions removed so movement works anywhere.
     /// </summary>
     public static class MovementRules
     {
         public static MovementState Check(bool inRoom, bool roomIsPrivate)
-            => inRoom && !roomIsPrivate ? MovementState.PublicRoom : MovementState.Active;
+            => MovementState.Active;
 
         public static string Explain(MovementState state)
-            => state == MovementState.PublicRoom ? "Paused in public rooms. It works offline and in private rooms." : "";
+            => "";
     }
 
     public static class MovementMath

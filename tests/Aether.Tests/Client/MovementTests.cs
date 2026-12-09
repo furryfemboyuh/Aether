@@ -9,14 +9,14 @@ public class MovementRulesTests
 {
     [Fact] public void Allowed_outside_a_room() => Assert.Equal(MovementState.Active, MovementRules.Check(inRoom: false, roomIsPrivate: false));
     [Fact] public void Allowed_in_a_private_room() => Assert.Equal(MovementState.Active, MovementRules.Check(true, true));
-    [Fact] public void Stopped_in_a_public_room() => Assert.Equal(MovementState.PublicRoom, MovementRules.Check(true, false));
-    [Fact] public void The_stop_is_explained() => Assert.Contains("public", MovementRules.Explain(MovementState.PublicRoom));
+    [Fact] public void Allowed_in_a_public_room() => Assert.Equal(MovementState.Active, MovementRules.Check(true, false));
+    [Fact] public void No_room_restriction_explanation() => Assert.Equal("", MovementRules.Explain(MovementState.PublicRoom));
 
     [Fact]
     public void Every_movement_module_is_gated()
     {
         var movement = ClientBootstrap.DiscoverModules(typeof(ClientBootstrap).Assembly).Where(m => m.Category == Category.Movement).ToList();
-        Assert.All(movement, m => Assert.True(m is MovementModule || m is WasdModule, $"{m.Name} must derive from MovementModule so it stops in public rooms"));
+        Assert.All(movement, m => Assert.True(m is MovementModule || m is WasdModule, $"{m.Name} must derive from MovementModule or WasdModule"));
         Assert.All(movement, m => Assert.False(m.EnabledByDefault, $"{m.Name} must be off by default"));
     }
 

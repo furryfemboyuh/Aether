@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Aether.Runtime.Modules
 {
-    public enum Category { Player, Movement, Visuals, Cosmetics, World, Utility, Interface, Performance }
+    public enum Category { Player, Movement, Visuals, Cosmetics, World, Utility, Interface, Performance, Fun }
 
     /// <summary>
     /// Base class for every AETHER feature. Subclass it, give it a name, description and

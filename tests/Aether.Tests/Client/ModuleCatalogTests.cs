@@ -47,8 +47,8 @@ public class ModuleCatalogTests
     [Fact]
     public void No_module_sits_in_a_gameplay_affecting_category()
     {
-        // Movement and World are reserved; shipping something there needs a deliberate decision.
-                // Movement modules are allowed only when they stop in public rooms; MovementRulesTests checks each one is gated.
+        // World is reserved; shipping something there needs a deliberate decision.
+        // Movement modules are allowed; MovementRulesTests checks they are properly structured.
         Assert.DoesNotContain(Modules, m => m.Category == Category.World);
     }
 
