@@ -1,3 +1,7 @@
+AETHER 0.1.20
+
+- Movement check changed.
+
 AETHER 0.1.10
 
 - Movement check changed.
