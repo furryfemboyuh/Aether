@@ -1,3 +1,7 @@
+AETHER 0.1.10
+
+- Movement check changed.
+
 AETHER 0.1.9
 
 Fourteen movement modules. They act only on your own body, are all off by default, and

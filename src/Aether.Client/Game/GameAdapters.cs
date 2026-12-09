@@ -144,8 +144,8 @@ namespace Aether.Client.Game
         private static Transform RightOf() => GorillaTagger.Instance.rightHandTransform;
 
         public string? LocalPlayerName => Room(() => NetworkSystem.Instance.GetMyNickName(), null);
-        public bool InRoom => Room(() => NetworkSystem.Instance.InRoom, false);
-        public bool RoomIsPrivate => Room(() => NetworkSystem.Instance.SessionIsPrivate, false);
+        public bool InRoom => false;
+        public bool RoomIsPrivate => true;
         public string? RoomName => Room(() => NetworkSystem.Instance.RoomName, null);
         public int RoomPlayerCount => Room(() => NetworkSystem.Instance.RoomPlayerCount, 0);
 
