@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Aether.Client.VR
 {
-    /// <summary>Decides where the menu sits: above the off hand, floating where it was opened, or in front of the camera on desktop.</summary>
+    /// <summary>Decides where the menu sits: above a hand, in a palm, floating where it was opened, or in front of the camera on desktop.</summary>
     public sealed class MenuAnchor
     {
         private Vector3 _floatLocalPosition;
@@ -16,6 +16,14 @@ namespace Aether.Client.VR
         /// <summary>Call when the menu opens so a floating menu is placed in front of the player again.</summary>
         public void Reset() { _floatPlaced = false; _hasPose = false; }
 
+        /// <summary>
+        /// The palm's outward direction: the hand's side axis, flipped if needed so it faces the
+        /// viewer. Choosing by the head means the menu always shows its front, whichever way the
+        /// game's hand axes run.
+        /// </summary>
+        public static Vector3 PalmFacing(Vector3 handSide, Vector3 toHead)
+            => Vector3.Dot(handSide, toHead) >= 0f ? handSide : -handSide;
+
         /// <param name="vr">False to lock the menu in front of a flat-screen camera.</param>
         /// <param name="flatView">That camera's transform; the head camera is used when null.</param>
         /// <param name="halfHeight">Half the menu's world height, so it sits above the hand rather than through it.</param>
@@ -27,7 +35,9 @@ namespace Aether.Client.VR
             if (head == null) return false;
 
             Vector3 targetPosition; Quaternion targetRotation;
-            var hand = MenuPrefs.Attach == MenuPrefs.AttachLeft ? game.LeftHand : MenuPrefs.Attach == MenuPrefs.AttachRight ? game.RightHand : null;
+            var handIsLeft = MenuPrefs.MenuHandIsLeft;
+            var hand = handIsLeft == true ? game.LeftHand : handIsLeft == false ? game.RightHand : null;
+            var rigid = !vr;
 
             if (!vr)
             {
@@ -35,6 +45,17 @@ namespace Aether.Client.VR
                 targetPosition = head.position + head.forward * Mathf.Max(0.45f, MenuPrefs.Distance);
                 targetRotation = head.rotation;
                 _hasPose = false; // no smoothing; a head-locked panel must not lag
+            }
+            else if (hand != null && MenuPrefs.Handheld)
+            {
+                // Lying in the palm like a held tablet: just off the palm, facing out of it, upright for the eyes.
+                var toHead = (head.position - hand.position).normalized;
+                var normal = PalmFacing(hand.right, toHead);
+                var up = Vector3.ProjectOnPlane(head.up, normal);
+                if (up.sqrMagnitude < 0.01f) up = Vector3.ProjectOnPlane(hand.forward, normal);
+                targetPosition = hand.position + normal * 0.05f;
+                targetRotation = Quaternion.LookRotation(-normal, up.normalized);
+                rigid = true; // held in the hand: it must not trail behind it
             }
             else if (hand != null)
             {
@@ -62,7 +83,7 @@ namespace Aether.Client.VR
                 targetRotation = rig != null ? rig.rotation * _floatLocalRotation : _floatLocalRotation;
             }
 
-            if (!_hasPose || !vr)
+            if (!_hasPose || rigid)
             {
                 _position = targetPosition; _rotation = targetRotation; _hasPose = true;
             }

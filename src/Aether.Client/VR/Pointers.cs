@@ -22,7 +22,8 @@ namespace Aether.Client.VR
     public static class MenuPrefs
     {
         public const string AttachLeft = "Left hand", AttachRight = "Right hand", AttachFloating = "Floating";
-        public static readonly string[] AttachOptions = { AttachLeft, AttachRight, AttachFloating };
+        public const string AttachHandheldLeft = "Handheld left", AttachHandheldRight = "Handheld right";
+        public static readonly string[] AttachOptions = { AttachLeft, AttachRight, AttachFloating, AttachHandheldLeft, AttachHandheldRight };
         public const string OpenLeftSecondary = "Left Y / B", OpenRightSecondary = "Right B", OpenLeftPrimary = "Left X / A";
         public static readonly string[] OpenOptions = { OpenLeftSecondary, OpenRightSecondary, OpenLeftPrimary };
 
@@ -39,7 +40,15 @@ namespace Aether.Client.VR
         }
 
         /// <summary>The hand that points: the one not holding the menu.</summary>
-        public static bool PointerIsLeft => Attach == AttachRight;
+        public static bool PointerIsLeft => Attach == AttachRight || Attach == AttachHandheldRight;
+
+        /// <summary>The menu lies in the palm and moves rigidly with the hand.</summary>
+        public static bool Handheld => Attach == AttachHandheldLeft || Attach == AttachHandheldRight;
+
+        /// <summary>The hand the menu belongs to: true for left, false for right, null when floating.</summary>
+        public static bool? MenuHandIsLeft =>
+            Attach == AttachLeft || Attach == AttachHandheldLeft ? true :
+            Attach == AttachRight || Attach == AttachHandheldRight ? false : (bool?)null;
     }
 
     /// <summary>Mouse pointer for desktop testing: a ray from the camera through the cursor.</summary>
