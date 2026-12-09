@@ -1,4 +1,3 @@
-#if HAVE_GAME
 using System;
 using System.Runtime.CompilerServices;
 using Aether.Runtime.Modules;
@@ -14,11 +13,22 @@ namespace Aether.Client.Modules
     {
         public sealed override Category Category => Category.Fun;
 
+        private bool _failed;
+
         public sealed override void OnUpdate(float dt)
         {
+            if (_failed) return;
             try { Tick(dt); }
-            catch { /* game type missing or not ready; fail soft */ }
+            catch (Exception ex)
+            {
+                // A game type changed or is missing: report it once and stop, rather than throwing every frame.
+                _failed = true;
+                Aether.Runtime.Logging.Log.Error(Name, "Stopped because the game did not match what this module expects.", ex);
+                AetherClient.Notify(Name, "Stopped: this game version is not supported. See the log.");
+            }
         }
+
+        public override void OnEnable() => _failed = false;
 
         protected virtual void Tick(float dt) { }
 
@@ -228,32 +238,6 @@ namespace Aether.Client.Modules
         }
     }
 
-    public sealed class AutoClickerModule : FunModule
-    {
-        private bool _state;
-        public override string Name => "Auto Clicker";
-        public override string Description => "Rapidly toggles your trigger click while holding trigger.";
-        protected override void Tick(float dt)
-        {
-            var poller = ControllerInputPoller.instance; var rig = LocalRig();
-            if (poller == null || rig == null) return;
-            _state = !_state;
-            float v = _state ? 1f : 0f;
-            if (poller.leftControllerIndexFloat > 0.5f)
-            {
-                poller.leftControllerIndexFloat = v;
-                rig.leftHand.calcT = v;
-                rig.leftHand.MapMyFinger(1f);
-            }
-            if (poller.rightControllerIndexFloat > 0.5f)
-            {
-                poller.rightControllerIndexFloat = v;
-                rig.rightHand.calcT = v;
-                rig.rightHand.MapMyFinger(1f);
-            }
-        }
-    }
-
     // ---- Camera mods ----
 
     public abstract class FreeCamStyleModule : FunModule
@@ -404,4 +388,3 @@ namespace Aether.Client.Modules
         }
     }
 }
-#endif

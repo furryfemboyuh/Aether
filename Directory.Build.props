@@ -2,7 +2,7 @@
   <PropertyGroup>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
-    <Version>0.1.20</Version>
+    <Version>0.1.21</Version>
     <!-- "owner/name" on GitHub. Its newest release is where the launcher looks for updates. Empty = bundled feed only. -->
     <UpdateRepo>furryfemboyuh/Aether</UpdateRepo>
     <Authors>AETHER</Authors>

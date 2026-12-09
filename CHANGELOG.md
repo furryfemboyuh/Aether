@@ -1,3 +1,8 @@
+AETHER 0.1.21
+
+- Fun category now shows in the menu: head mods (spin, spaz, backwards, broken neck, head bang), Flip Hands, and camera mods (third person, flip, nausea, freecam, camera FOV).
+- A Fun module that hits an unsupported game version now stops and says so instead of failing silently.
+
 AETHER 0.1.20
 
 - Movement check changed.
