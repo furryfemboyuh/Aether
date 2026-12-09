@@ -1,3 +1,8 @@
+AETHER 0.1.24
+
+- Fixed AETHER sometimes not loading on Linux: Steam can start the game without its launch option, so the launcher now also sets the winhttp override inside the game's Proton prefix.
+- The startup notice now says to press the menu button, or to hold it when Hold to open is on.
+
 AETHER 0.1.23
 
 - One press of the open button now opens and closes the menu.

@@ -395,6 +395,85 @@ public class ProtonSetupTests : IDisposable
     }
 }
 
+public class ProtonPrefixTests : IDisposable
+{
+    private readonly TempDir _t = new();
+    public void Dispose() => _t.Dispose();
+
+    private const string Header = "WINE REGISTRY Version 2\n;; All keys relative to \\\\User\\\\S-1-5-21\n\n#arch=win64\n\n";
+    private const string Section = "[Software\\\\Wine\\\\DllOverrides] 1796320452\n#time=1dd834f4debcfae\n\"api-ms-win-crt-heap-l1-1-0\"=\"native,builtin\"\n\n";
+
+    private GameInstall Install(bool proton = true) => new(_t.File("lib", "steamapps", "common", "Gorilla Tag"), "1", _t.File("steam"), _t.File("lib"), proton, false, false, null);
+
+    private string Prefix(string userReg)
+    {
+        var pfx = _t.File("lib", "steamapps", "compatdata", "1533390", "pfx"); Directory.CreateDirectory(pfx);
+        var file = Path.Combine(pfx, "user.reg"); File.WriteAllText(file, userReg); return file;
+    }
+
+    [Fact]
+    public void Adds_winhttp_to_the_existing_overrides_and_keeps_the_others()
+    {
+        var result = ProtonSetup.AddWinhttpOverride(Header + Section);
+        Assert.Contains("\"winhttp\"=\"native,builtin\"", result);
+        Assert.Contains("\"api-ms-win-crt-heap-l1-1-0\"=\"native,builtin\"", result);
+        Assert.Equal(1, result.Split("[Software\\\\Wine\\\\DllOverrides]").Length - 1);
+    }
+
+    [Fact]
+    public void Leaves_a_native_winhttp_override_alone()
+    {
+        var text = Header + Section.Replace("#time=1dd834f4debcfae\n", "#time=1dd834f4debcfae\n\"winhttp\"=\"native,builtin\"\n");
+        Assert.Equal(text, ProtonSetup.AddWinhttpOverride(text));
+    }
+
+    [Fact]
+    public void Replaces_a_builtin_winhttp_override()
+    {
+        var text = Header + Section.Replace("#time=1dd834f4debcfae\n", "#time=1dd834f4debcfae\n\"winhttp\"=\"builtin\"\n");
+        var result = ProtonSetup.AddWinhttpOverride(text);
+        Assert.Contains("\"winhttp\"=\"native,builtin\"", result);
+        Assert.DoesNotContain("\"winhttp\"=\"builtin\"", result);
+    }
+
+    [Fact]
+    public void Creates_the_overrides_section_when_there_is_none()
+    {
+        var result = ProtonSetup.AddWinhttpOverride(Header);
+        Assert.Contains("[Software\\\\Wine\\\\DllOverrides]", result);
+        Assert.Contains("\"winhttp\"=\"native,builtin\"", result);
+        Assert.StartsWith(Header, result);
+    }
+
+    [Fact]
+    public void Apply_writes_the_prefix_and_backs_it_up_once()
+    {
+        var file = Prefix(Header + Section);
+        var setup = new ProtonSetup(() => true);
+        Assert.False(setup.PrefixConfigured(Install()));
+        Assert.True(setup.TryApplyPrefix(Install()));
+        Assert.True(setup.PrefixConfigured(Install()));
+        Assert.Equal(Header + Section, File.ReadAllText(file + ".aether-backup"));
+    }
+
+    [Fact]
+    public void A_prefix_that_does_not_exist_yet_is_reported_not_created()
+    {
+        var setup = new ProtonSetup(() => false);
+        Assert.False(setup.TryApplyPrefix(Install()));
+        Assert.NotNull(setup.LastError);
+        Assert.False(Directory.Exists(_t.File("lib", "steamapps", "compatdata")));
+    }
+
+    [Fact]
+    public void Windows_has_nothing_to_set_in_a_prefix()
+    {
+        var setup = new ProtonSetup(() => false);
+        Assert.True(setup.PrefixConfigured(Install(proton: false)));
+        Assert.True(setup.TryApplyPrefix(Install(proton: false)));
+    }
+}
+
 public class LaunchAndSettingsTests
 {
     [Fact]

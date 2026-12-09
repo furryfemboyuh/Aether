@@ -1,3 +1,4 @@
+using Aether.Client.VR;
 using Aether.Client.UI;
 using Aether.Runtime.Logging;
 using Aether.Runtime.Modules;
@@ -153,7 +154,7 @@ namespace Aether.Client.Modules
             if (_done || AetherClient.Hud == null || AetherClient.Menu == null) return;
             _done = true;
             if (_welcome.Value)
-                AetherClient.Notify("AETHER " + AetherClient.Version, UnityEngine.XR.XRSettings.isDeviceActive ? "Hold the menu button to open the menu." : "Press Right Shift to open the menu.");
+                AetherClient.Notify("AETHER " + AetherClient.Version, UnityEngine.XR.XRSettings.isDeviceActive ? MenuPrefs.HoldToOpen ? "Hold the menu button to keep the menu open." : "Press the menu button to open the menu." : "Press Right Shift to open the menu.");
             if (_openMenu.Value) AetherClient.Menu.Open();
         }
     }

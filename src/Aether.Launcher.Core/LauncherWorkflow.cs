@@ -237,6 +237,12 @@ public sealed class LauncherWorkflow
 
     public void Launch(GameInstall install)
     {
+        // Steam sometimes starts the game without its launch options; the prefix override still loads BepInEx then.
+        if (install.IsProton && !_gameRunning() && !Proton.PrefixConfigured(install))
+        {
+            if (Proton.TryApplyPrefix(install)) _log.Info("Set the winhttp override in Gorilla Tag's Proton prefix.");
+            else _log.Warn("The winhttp override was not set in the Proton prefix: " + Proton.LastError);
+        }
         _launcher.Launch(install, _platform.IsWindows);
         _log.Info("Asked Steam to start Gorilla Tag.");
     }
