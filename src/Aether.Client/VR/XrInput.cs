@@ -8,7 +8,7 @@ namespace Aether.Client.VR
     public struct ControllerState
     {
         public bool Primary, Secondary;
-        public float Trigger;
+        public float Trigger, Grip;
         public Vector2 Stick;
     }
 
@@ -33,6 +33,7 @@ namespace Aether.Client.VR
         public static bool Primary(bool left) => Read(left).Primary;
         public static bool Secondary(bool left) => Read(left).Secondary;
         public static bool Trigger(bool left) => Read(left).Trigger > 0.6f;
+        public static bool Grip(bool left) => Read(left).Grip > 0.6f;
         public static Vector2 Stick(bool left) => Read(left).Stick;
 
         private static readonly List<InputDevice> Scratch = new List<InputDevice>();

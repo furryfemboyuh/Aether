@@ -1,3 +1,23 @@
+AETHER 0.1.9
+
+Fourteen movement modules. They act only on your own body, are all off by default, and
+pause themselves in public rooms: they work offline and in private rooms.
+
+- Fly: hold right A or the right trigger, or use the left stick; steer with your head or hand.
+- Platforms: hold grip to put a platform under that hand.
+- Speed Boost: raises how fast your arms can throw you (1x to 2x).
+- Gravity: low, zero or high gravity.
+- Glide: limits how fast you fall.
+- Noclip: pass through walls while the right trigger or grip is held.
+- Long Arms: longer reach (up to 1.6x).
+- Checkpoint: right grip sets a point, right A returns you to it.
+- Dash: right A gives a burst where you look.
+- Iron Man: hand thrusters on left X and right A.
+- Rewind: hold the right trigger to travel back along your path.
+- Elevator: right trigger rises, right grip sinks.
+- Slide Control: full steering on slippery ground.
+- Grapple: hold grip to hook what your hand points at and pull yourself in.
+
 AETHER 0.1.8
 
 Ten new modules, all local to your own machine:

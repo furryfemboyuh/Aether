@@ -23,6 +23,29 @@ namespace Aether.Client.Game
         bool RoomIsPrivate { get; }
         string? RoomName { get; }
         int RoomPlayerCount { get; }
+        /// <summary>The player's physics body, or null when the game's player is not available.</summary>
+        IPlayerBody? Body { get; }
+    }
+
+    /// <summary>
+    /// The local player's own physics body. Only the movement modules use it, and they stop in
+    /// public rooms (see MovementRules). Nothing here reaches another player or the network.
+    /// </summary>
+    public interface IPlayerBody
+    {
+        Rigidbody? Rigidbody { get; }
+        /// <summary>The root that carries the head and hands; moving it moves the whole player.</summary>
+        Transform? Root { get; }
+        Collider? BodyCollider { get; }
+        Collider? HeadCollider { get; }
+        float MaxJumpSpeed { get; set; }
+        float JumpMultiplier { get; set; }
+        float SlideControl { get; set; }
+        /// <summary>Layers the hands and body collide with, as a layer mask.</summary>
+        int LocomotionLayers { get; set; }
+        bool HandTouching(bool left);
+        /// <summary>Puts the player's root at a position and tells the game it happened, so it is not read as a huge step.</summary>
+        void MoveRootTo(Vector3 position);
     }
 
     /// <summary>Camera-only fallback used when the game's types are missing or have changed.</summary>
@@ -46,6 +69,7 @@ namespace Aether.Client.Game
         public bool RoomIsPrivate => false;
         public string? RoomName => null;
         public int RoomPlayerCount => 0;
+        public IPlayerBody? Body => null;
     }
 
     /// <summary>
@@ -80,6 +104,7 @@ namespace Aether.Client.Game
         {
             _ = GorillaTagger.hasInstance;
             _ = typeof(NetworkSystem).Name;
+            _ = typeof(GorillaLocomotion.GTPlayer).Name;
         }
 
         public bool Ready => TaggerReady();
@@ -166,6 +191,7 @@ namespace Aether.Client.Game
             if (poller == null) return false;
             if (left)
             {
+                state.Grip = poller.leftControllerGripFloat;
                 state.Primary = poller.leftControllerPrimaryButton;
                 state.Secondary = poller.leftControllerSecondaryButton;
                 state.Trigger = poller.leftControllerIndexFloat;
@@ -173,12 +199,61 @@ namespace Aether.Client.Game
             }
             else
             {
+                state.Grip = poller.rightControllerGripFloat;
                 state.Primary = poller.rightControllerPrimaryButton;
                 state.Secondary = poller.rightControllerSecondaryButton;
                 state.Trigger = poller.rightControllerIndexFloat;
                 state.Stick = poller.rightControllerPrimary2DAxis;
             }
             return true;
+        }
+
+        private readonly GorillaBody _body = new GorillaBody();
+        public IPlayerBody? Body => TaggerReady() && PlayerReady() ? _body : null;
+
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static bool PlayerReady() => GorillaLocomotion.GTPlayer.hasInstance && GorillaLocomotion.GTPlayer.Instance != null;
+
+        private sealed class GorillaBody : IPlayerBody
+        {
+            private static GorillaLocomotion.GTPlayer Player { [MethodImpl(MethodImplOptions.NoInlining)] get => GorillaLocomotion.GTPlayer.Instance; }
+
+            public Rigidbody? Rigidbody { [MethodImpl(MethodImplOptions.NoInlining)] get => GorillaTagger.Instance.rigidbody; }
+            public Transform? Root { [MethodImpl(MethodImplOptions.NoInlining)] get => Player.transform; }
+            public Collider? BodyCollider { [MethodImpl(MethodImplOptions.NoInlining)] get => Player.bodyCollider; }
+            public Collider? HeadCollider { [MethodImpl(MethodImplOptions.NoInlining)] get => Player.headCollider; }
+            public float MaxJumpSpeed
+            {
+                [MethodImpl(MethodImplOptions.NoInlining)] get => Player.maxJumpSpeed;
+                [MethodImpl(MethodImplOptions.NoInlining)] set => Player.maxJumpSpeed = value;
+            }
+            public float JumpMultiplier
+            {
+                [MethodImpl(MethodImplOptions.NoInlining)] get => Player.jumpMultiplier;
+                [MethodImpl(MethodImplOptions.NoInlining)] set => Player.jumpMultiplier = value;
+            }
+            public float SlideControl
+            {
+                [MethodImpl(MethodImplOptions.NoInlining)] get => Player.slideControl;
+                [MethodImpl(MethodImplOptions.NoInlining)] set => Player.slideControl = value;
+            }
+            public int LocomotionLayers
+            {
+                [MethodImpl(MethodImplOptions.NoInlining)] get => Player.locomotionEnabledLayers.value;
+                [MethodImpl(MethodImplOptions.NoInlining)] set => Player.locomotionEnabledLayers = value;
+            }
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            public bool HandTouching(bool left) => Player.IsHandTouching(left);
+
+            [MethodImpl(MethodImplOptions.NoInlining)]
+            public void MoveRootTo(Vector3 position)
+            {
+                var player = Player;
+                player.transform.position = position;
+                player.lastHeadPosition = player.headCollider.transform.position;
+                player.ForceRigidBodySync();
+            }
         }
 
         [MethodImpl(MethodImplOptions.NoInlining)]

@@ -48,8 +48,7 @@ public class ModuleCatalogTests
     public void No_module_sits_in_a_gameplay_affecting_category()
     {
         // Movement and World are reserved; shipping something there needs a deliberate decision.
-        // WASD is the one decided exception: desktop only, and it stops in public rooms (see WasdRulesTests).
-        Assert.Equal(new[] { "WASD" }, Modules.Where(m => m.Category == Category.Movement).Select(m => m.Name));
+                // Movement modules are allowed only when they stop in public rooms; MovementRulesTests checks each one is gated.
         Assert.DoesNotContain(Modules, m => m.Category == Category.World);
     }
 

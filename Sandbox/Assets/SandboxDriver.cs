@@ -132,6 +132,25 @@ public sealed class SandboxDriver : MonoBehaviour
         }
         yield return Wait(0.2f);
 
+        // The movement modules: there is no game player here, so each must switch on, wait without errors, and switch off.
+        var movement = new[] { "Fly", "Platforms", "Speed Boost", "Gravity", "Glide", "Noclip", "Long Arms", "Checkpoint", "Dash", "Iron Man", "Rewind", "Elevator", "Slide Control", "Grapple" };
+        var movementOn = 0;
+        foreach (var name in movement)
+        {
+            var module = runtime.Modules.Find(name);
+            if (module == null) { Debug.LogError("Missing module " + name); continue; }
+            runtime.Modules.SetEnabled(module, true);
+            if (module.Enabled) movementOn++;
+        }
+        yield return Wait(0.5f);
+        foreach (var name in movement)
+        {
+            var module = runtime.Modules.Find(name);
+            if (module != null) runtime.Modules.SetEnabled(module, false);
+        }
+        _useful += $"movementSwitchedOn={movementOn}/{movement.Length}\nmovementObjectsLeft={GameObject.FindObjectsByType<Transform>(FindObjectsSortMode.None).Count(t => t.name.StartsWith("AetherMovement") || t.name == "AetherGrapple")}\n";
+        yield return Wait(0.2f);
+
         // WASD: hold W on a virtual keyboard and check the main camera, and only it, walks forward.
         var wasd = runtime.Modules.Find("WASD");
         var head = AetherClient.Game.Head;

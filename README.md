@@ -53,7 +53,7 @@ settings. The menu can float in front of you or attach to either hand
 | Player | Speedometer (your own speed and top speed) |
 | Utility | Battery, Position, Stopwatch, Volume, Screenshot (F12), Break Reminder, Room Alerts |
 | Visuals / Performance | Desktop FOV, Frame Limit (desk play only) |
-| Movement | WASD (walk with the keyboard when playing without a headset; paused in public rooms) |
+| Movement (all paused in public rooms) | WASD, Fly, Platforms, Speed Boost, Gravity, Glide, Noclip, Long Arms, Checkpoint, Dash, Iron Man, Rewind, Elevator, Slide Control, Grapple |
 | Movement, World, Cosmetics | Empty on purpose. See [Scope](#scope). |
 
 ## Profiles
