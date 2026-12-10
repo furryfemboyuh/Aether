@@ -177,4 +177,22 @@ namespace Aether.Client.Modules
             return method != null && method.ReturnType == typeof(void) ? method : null;
         }
     }
+
+    public static class FirstPersonLogic
+    {
+        /// <summary>
+        /// What First Person switches off on the third-person rig: Cinemachine's components and the
+        /// game's GorillaCameraFollow, which steers that camera every LateUpdate.
+        /// </summary>
+        public static bool ShouldSwitchOff(Type type)
+            => IsCinemachine(type) || (type.Namespace == null && type.Name == "GorillaCameraFollow");
+
+        /// <summary>True for Cinemachine's components (Unity.Cinemachine in 3.x, Cinemachine in 2.x), by namespace.</summary>
+        public static bool IsCinemachine(Type type)
+        {
+            var ns = type.Namespace ?? "";
+            return ns == "Unity.Cinemachine" || ns.StartsWith("Unity.Cinemachine.", StringComparison.Ordinal)
+                || ns == "Cinemachine" || ns.StartsWith("Cinemachine.", StringComparison.Ordinal);
+        }
+    }
 }

@@ -1,3 +1,7 @@
+AETHER 0.1.26
+
+- First Person (Visuals): your monitor shows what you see instead of the third-person camera. It switches off Cinemachine and the game's camera follow on that camera, puts the camera on your head, and puts everything back when you turn it off.
+
 AETHER 0.1.25
 
 - Button modules: some modules now have a Run button instead of an on/off switch. Their keybind runs them too.

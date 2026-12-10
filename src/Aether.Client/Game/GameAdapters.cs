@@ -16,6 +16,8 @@ namespace Aether.Client.Game
         Transform? Head { get; }
         /// <summary>The camera drawn to the monitor window while a headset is worn (Gorilla Tag's third-person camera), or null if there is none.</summary>
         Camera? DesktopCamera { get; }
+        /// <summary>The object holding the third-person camera and its Cinemachine rig; null when unknown.</summary>
+        Transform? DesktopCameraRig { get; }
         Transform? LeftHand { get; }
         Transform? RightHand { get; }
         string? LocalPlayerName { get; }
@@ -62,6 +64,7 @@ namespace Aether.Client.Game
             }
         }
         public Camera? DesktopCamera => null;
+        public Transform? DesktopCameraRig => null;
         public Transform? LeftHand => null;
         public Transform? RightHand => null;
         public string? LocalPlayerName => null;
@@ -125,6 +128,13 @@ namespace Aether.Client.Game
                 }
                 return _desktopCamera != null && _desktopCamera.isActiveAndEnabled ? _desktopCamera : null;
             }
+        }
+        public Transform? DesktopCameraRig => TaggerReady() ? ThirdPersonRigOf() : null;
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static Transform? ThirdPersonRigOf()
+        {
+            var rig = GorillaTagger.Instance.thirdPersonCamera;
+            return rig != null ? rig.transform : null;
         }
         [MethodImpl(MethodImplOptions.NoInlining)]
         private static Camera? ThirdPersonCameraOf()
