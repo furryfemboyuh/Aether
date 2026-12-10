@@ -1,3 +1,7 @@
+AETHER 0.1.27
+
+- First Person has a Field of view slider (30 to 140, 90 by default). While First Person is on it sets the monitor camera's field of view, and Desktop FOV waits.
+
 AETHER 0.1.26
 
 - First Person (Visuals): your monitor shows what you see instead of the third-person camera. It switches off Cinemachine and the game's camera follow on that camera, puts the camera on your head, and puts everything back when you turn it off.

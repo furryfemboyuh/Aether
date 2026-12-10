@@ -41,6 +41,15 @@ public class ModuleCatalogTests
     }
 
     [Fact]
+    public void First_person_has_a_field_of_view_slider()
+    {
+        var fov = Assert.IsType<FloatSetting>(Modules.Single(m => m.Name == "First Person").Settings.Single(s => s.Key == "fov"));
+        Assert.Equal(90f, fov.Value);
+        Assert.Equal(30f, fov.Min);
+        Assert.Equal(140f, fov.Max);
+    }
+
+    [Fact]
     public void Module_names_are_unique()
         => Assert.Equal(Modules.Count, Modules.Select(m => m.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 

@@ -20,7 +20,11 @@ namespace Aether.Client.Modules
         private Quaternion _localRotation;
         private float _near;
         private int _mask;
+        private float _fieldOfView;
+        private readonly FloatSetting _fov;
         private bool _waitingLogged;
+
+        public FirstPersonModule() => _fov = Register(new FloatSetting("fov", "Field of view", 90f, 30f, 140f, 1f));
 
         public override string Name => "First Person";
         public override string Description => "Your monitor shows what you see, not the third-person camera.";
@@ -58,6 +62,7 @@ namespace Aether.Client.Modules
                 _camera.nearClipPlane = headCamera.nearClipPlane;
                 _camera.cullingMask = headCamera.cullingMask;
             }
+            _camera.fieldOfView = _fov.Value;
         }
 
         public override void OnDisable() => Release();
@@ -72,6 +77,7 @@ namespace Aether.Client.Modules
             _localRotation = t.localRotation;
             _near = camera.nearClipPlane;
             _mask = camera.cullingMask;
+            _fieldOfView = camera.fieldOfView;
 
             camera.nearClipPlane = headCamera.nearClipPlane;
             camera.cullingMask = headCamera.cullingMask;
@@ -116,6 +122,7 @@ namespace Aether.Client.Modules
                 t.localRotation = _localRotation;
                 _camera.nearClipPlane = _near;
                 _camera.cullingMask = _mask;
+                _camera.fieldOfView = _fieldOfView;
             }
             _camera = null;
             _parent = null;

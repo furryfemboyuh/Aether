@@ -300,6 +300,8 @@ namespace Aether.Client.Modules
 
         public override void OnUpdate(float dt)
         {
+            // First Person has its own field of view for the same camera; let it win while it is on.
+            if (Runtime?.Modules.Find("First Person")?.Enabled == true) return;
             var game = AetherClient.Game;
             var head = game.Head;
             var target = XrInput.Active ? game.DesktopCamera : head != null ? head.GetComponent<Camera>() : null;
