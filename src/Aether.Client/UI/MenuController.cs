@@ -527,13 +527,13 @@ namespace Aether.Client.UI
         private void RailItem(Transform rail, Palette p, string name, int count, ref float y)
         {
             var selected = _filter == name;
-            var row = UiKit.Panel(rail, name, 8, y, RailW - 16, 36, selected ? Theme.WithAlpha(Theme.Accent, 0.2f) : Color.clear, 9f);
-            if (selected) UiKit.Panel(row.transform, "bar", 0, 8, 3, 20, Theme.Accent, 1.5f);
-            UiKit.Label(row.transform, name, 14, 0, 110, 36, 16, selected ? p.Text : p.TextDim, TextAlignmentOptions.MidlineLeft, selected);
-            UiKit.Label(row.transform, count.ToString(), RailW - 16 - 42, 0, 30, 36, 13, Theme.WithAlpha(p.TextDim, 0.8f), TextAlignmentOptions.MidlineRight);
+            var row = UiKit.Panel(rail, name, 8, y, RailW - 16, 32, selected ? Theme.WithAlpha(Theme.Accent, 0.2f) : Color.clear, 9f);
+            if (selected) UiKit.Panel(row.transform, "bar", 0, 6, 3, 20, Theme.Accent, 1.5f);
+            UiKit.Label(row.transform, name, 14, 0, 110, 32, 16, selected ? p.Text : p.TextDim, TextAlignmentOptions.MidlineLeft, selected);
+            UiKit.Label(row.transform, count.ToString(), RailW - 16 - 42, 0, 30, 32, 13, Theme.WithAlpha(p.TextDim, 0.8f), TextAlignmentOptions.MidlineRight);
             var hit = UiKit.Hit(row, () => { _filter = name; _listScroll = 0f; _showProfiles = false; _needsBuild = true; });
             hit.Hover = over => { if (row != null && !selected) row.color = over ? Theme.WithAlpha(p.PanelHigh, 0.9f) : Color.clear; };
-            y += 38f;
+            y += 35f; // 13 rows plus the version line fit the 512-high body
         }
 
         private List<Module> FilteredModules()
@@ -622,7 +622,10 @@ namespace Aether.Client.UI
                 _needsBuild = true;
             }, _listViewport);
 
-            _switches[module] = UiKit.Switch(card.transform, 358, 20, module.Enabled, () => _runtime.Modules.Toggle(module), _listViewport);
+            if (module.IsAction)
+                UiKit.Button(card.transform, "Run", 350, 18, 58, 30, () => _runtime.Modules.Activate(module), Theme.WithAlpha(Theme.Accent, 0.85f), null, 15, _listViewport);
+            else
+                _switches[module] = UiKit.Switch(card.transform, 358, 20, module.Enabled, () => _runtime.Modules.Toggle(module), _listViewport);
         }
 
         // ---- detail pane ------------------------------------------------------------------
@@ -663,10 +666,18 @@ namespace Aether.Client.UI
             UiKit.Label(c, module.Description, 0, 68, w, 62, 15, p.TextDim, TextAlignmentOptions.TopLeft, false, true);
 
             var y = 136f;
-            UiKit.Label(c, "Enabled", 0, y, 160, 28, 16, p.Text);
-            var set = UiKit.Switch(c, w - 46, y + 1, module.Enabled, () => _runtime.Modules.Toggle(module), clip);
-            // Keep the card's switch and this one in step.
-            if (_switches.TryGetValue(module, out var cardSet)) _switches[module] = v => { cardSet(v); set(v); };
+            if (module.IsAction)
+            {
+                UiKit.Label(c, "Run it", 0, y, 160, 28, 16, p.Text);
+                UiKit.Button(c, "Run", w - 90, y - 1, 90, 30, () => _runtime.Modules.Activate(module), Theme.WithAlpha(Theme.Accent, 0.85f), null, 15, clip);
+            }
+            else
+            {
+                UiKit.Label(c, "Enabled", 0, y, 160, 28, 16, p.Text);
+                var set = UiKit.Switch(c, w - 46, y + 1, module.Enabled, () => _runtime.Modules.Toggle(module), clip);
+                // Keep the card's switch and this one in step.
+                if (_switches.TryGetValue(module, out var cardSet)) _switches[module] = v => { cardSet(v); set(v); };
+            }
             y += 38f;
 
             UiKit.Label(c, "Keybind", 0, y, 120, 30, 16, p.Text);

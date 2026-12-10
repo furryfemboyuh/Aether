@@ -159,7 +159,7 @@ namespace Aether.Client.Modules
             if (Runtime == null) return;
             _toggled = Runtime.Events.Subscribe<Aether.Runtime.Events.ModuleToggled>(e =>
             {
-                if (_onToggle.Value && e.Module != this && !e.Module.Hidden)
+                if (_onToggle.Value && e.Module != this && !e.Module.Hidden && !e.Module.IsAction) // buttons report their own result
                     AetherClient.Hud?.Toast(e.Module.Name, e.Module.Enabled ? "Enabled" : "Disabled");
             });
             _faulted = Runtime.Events.Subscribe<Aether.Runtime.Events.ModuleFaultedEvent>(e =>

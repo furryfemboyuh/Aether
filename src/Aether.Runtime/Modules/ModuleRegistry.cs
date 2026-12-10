@@ -31,6 +31,7 @@ namespace Aether.Runtime.Modules
         {
             if (Find(module.Name) != null) throw new InvalidOperationException($"A module named '{module.Name}' is already registered.");
             module.Runtime = _runtime;
+            module.Registry = this;
             _modules.Add(module);
             _tickSnapshot = _modules.ToArray();
             Guard(module, "OnInit", module.OnInit);
@@ -56,6 +57,7 @@ namespace Aether.Runtime.Modules
             if (module.Enabled == enabled) return;
             if (enabled)
             {
+                module.FinishPending = false;
                 try { module.OnEnable(); }
                 catch (Exception ex)
                 {
@@ -65,7 +67,13 @@ namespace Aether.Runtime.Modules
                     return;
                 }
                 _failures[module] = 0;
-                module.Enabled = true;
+                if (module.FinishPending)
+                {
+                    // An action that did all its work in OnEnable: it ran, and is off again.
+                    module.FinishPending = false;
+                    Guard(module, "OnDisable", module.OnDisable);
+                }
+                else module.Enabled = true;
             }
             else
             {
@@ -83,6 +91,13 @@ namespace Aether.Runtime.Modules
         }
 
         public void Toggle(Module module) => SetEnabled(module, !module.Enabled);
+
+        /// <summary>What a press does: runs an action module (unless it is still running), toggles any other.</summary>
+        public void Activate(Module module)
+        {
+            if (!module.IsAction) { Toggle(module); return; }
+            if (!module.Enabled) SetEnabled(module, true);
+        }
 
         public void Tick(float dt)
         {

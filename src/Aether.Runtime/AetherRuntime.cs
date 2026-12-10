@@ -82,7 +82,7 @@ namespace Aether.Runtime
                 }
                 module.Favorite = state.Favorite;
                 module.Keybind = string.IsNullOrEmpty(state.Keybind) ? module.DefaultKeybind : state.Keybind;
-                Modules.SetEnabled(module, state.Enabled, false);
+                Modules.SetEnabled(module, state.Enabled && !module.IsAction, false);
             }
             Events.Publish(new ProfileApplied(profile.Name));
         }
@@ -93,7 +93,7 @@ namespace Aether.Runtime
             var profile = new Profile { Name = name, Ui = Ui };
             foreach (var module in Modules.All)
             {
-                var state = new ModuleState { Enabled = module.Enabled, Favorite = module.Favorite, Keybind = module.Keybind };
+                var state = new ModuleState { Enabled = module.Enabled && !module.IsAction, Favorite = module.Favorite, Keybind = module.Keybind };
                 foreach (var setting in module.Settings) state.Settings[setting.Key] = setting.Save();
                 profile.Modules[module.Name] = state;
             }

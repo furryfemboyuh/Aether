@@ -146,23 +146,76 @@ namespace Aether.Client.Modules
         }
     }
 
-    /// <summary>Switching it on takes one picture of the game window, then it switches itself off again.</summary>
+    /// <summary>
+    /// A button: counts down, hides the menu, then takes one picture of the game window.
+    /// The countdown shows on the HUD and is cleared two frames before the picture so it is not in it.
+    /// </summary>
     public sealed class ScreenshotModule : Module
     {
+        private const string HudLine = "screenshot-countdown";
+        private const int ClearFrames = 2;
         private readonly ChoiceSetting _scale;
+        private readonly FloatSetting _delay;
+        private readonly BoolSetting _hideMenu;
+        private Countdown? _countdown;
+        private int _clearFrames;
         private string? _pending;
         private float _wait;
 
-        public ScreenshotModule() => _scale = Register(new ChoiceSetting("scale", "Size", new[] { "1x", "2x", "4x" }, "1x"));
+        public ScreenshotModule()
+        {
+            _delay = Register(new FloatSetting("delay", "Timer (seconds)", 3f, 0f, 10f, 1f));
+            _hideMenu = Register(new BoolSetting("hideMenu", "Close the menu first", true));
+            _scale = Register(new ChoiceSetting("scale", "Size", new[] { "1x", "2x", "4x" }, "1x"));
+        }
 
         public override string Name => "Screenshot";
-        public override string Description => "Saves a picture of the game window to your AETHER folder.";
+        public override string Description => "Saves a picture of the game window, after an optional timer.";
         public override Category Category => Category.Utility;
         public override string DefaultKeybind => "F12";
+        public override bool IsAction => true;
 
         public static string Folder => Path.Combine(PlatformPaths.ConfigRoot, "screenshots");
 
         public override void OnEnable()
+        {
+            _pending = null;
+            _countdown = new Countdown(_delay.Value);
+            _clearFrames = ClearFrames;
+            ShowCountdown();
+        }
+
+        public override void OnUpdate(float dt)
+        {
+            if (_pending != null) { WaitForFile(); return; }
+            if (_countdown != null && !_countdown.Done)
+            {
+                if (_countdown.Tick(Time.unscaledDeltaTime, out _)) ShowCountdown();
+                if (!_countdown.Done) return;
+            }
+            if (_clearFrames == ClearFrames)
+            {
+                AetherClient.Hud?.RemoveLine(HudLine);
+                if (_hideMenu.Value) AetherClient.Menu?.Close();
+            }
+            if (_clearFrames-- > 0) return;
+            Capture();
+        }
+
+        public override void OnDisable()
+        {
+            AetherClient.Hud?.RemoveLine(HudLine);
+            _countdown = null;
+            _pending = null;
+        }
+
+        private void ShowCountdown()
+        {
+            if (_countdown == null || _countdown.Done) return;
+            AetherClient.Hud?.SetLine(HudLine, -100, "Screenshot in " + _countdown.Remaining + "...");
+        }
+
+        private void Capture()
         {
             Directory.CreateDirectory(Folder);
             _pending = Path.Combine(Folder, ScreenshotName.For(DateTime.Now, name => File.Exists(Path.Combine(Folder, name))));
@@ -170,9 +223,8 @@ namespace Aether.Client.Modules
             ScreenCapture.CaptureScreenshot(_pending, 1 << _scale.Index);
         }
 
-        public override void OnUpdate(float dt)
+        private void WaitForFile()
         {
-            if (_pending == null) return;
             // Unity writes the file at the end of a frame and reports nothing, so look for it.
             var saved = File.Exists(_pending);
             _wait -= Time.unscaledDeltaTime;
@@ -183,11 +235,31 @@ namespace Aether.Client.Modules
                 Log.Error(Name, $"The screenshot was not written to {_pending}.");
                 AetherClient.Notify(Name, "Could not save the screenshot. See the log.");
             }
-            _pending = null;
-            Runtime?.Modules.SetEnabled(this, false);
+            Finish();
         }
+    }
 
-        public override void OnDisable() => _pending = null;
+    /// <summary>A button that closes the game. It asks for a second press first, so a stray click cannot quit.</summary>
+    public sealed class QuitGameModule : Module
+    {
+        private const float Window = 3f;
+        private readonly ConfirmPress _confirm = new ConfirmPress(Window);
+
+        public override string Name => "Quit Game";
+        public override string Description => "Closes Gorilla Tag. Press twice to confirm.";
+        public override Category Category => Category.Misc;
+        public override bool IsAction => true;
+
+        public override void OnEnable()
+        {
+            if (_confirm.Press(Time.unscaledTime))
+            {
+                Log.Info(Name, "Quitting the game.");
+                Application.Quit();
+            }
+            else AetherClient.Notify(Name, "Press it again within 3 seconds to close the game.");
+            Finish();
+        }
     }
 
     public sealed class BreakReminderModule : Module

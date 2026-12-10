@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Reflection;
 
 namespace Aether.Client.Modules
 {
@@ -128,6 +129,52 @@ namespace Aether.Client.Modules
             var name = stem + ".png";
             for (var n = 2; exists(name); n++) name = $"{stem}-{n}.png";
             return name;
+        }
+    }
+
+    /// <summary>A countdown that reports each whole second as it is reached.</summary>
+    public sealed class Countdown
+    {
+        private float _left;
+        public Countdown(float seconds) => _left = Math.Max(0f, seconds);
+
+        public bool Done => _left <= 0f;
+        /// <summary>Whole seconds still to go, rounded up: 3 at the start of a three-second countdown.</summary>
+        public int Remaining => (int)Math.Ceiling(_left);
+
+        /// <returns>True when a new whole second was reached and the countdown is not over; <paramref name="second"/> is that number.</returns>
+        public bool Tick(float dt, out int second)
+        {
+            var before = Remaining;
+            _left = Math.Max(0f, _left - dt);
+            second = Remaining;
+            return !Done && second < before;
+        }
+    }
+
+    /// <summary>Asks for a second press within a time window before something that cannot be undone.</summary>
+    public sealed class ConfirmPress
+    {
+        private readonly float _window;
+        private float? _first;
+        public ConfirmPress(float window) => _window = window;
+
+        /// <returns>True when this press confirms an earlier one.</returns>
+        public bool Press(float now)
+        {
+            if (_first.HasValue && now - _first.Value <= _window) { _first = null; return true; }
+            _first = now;
+            return false;
+        }
+    }
+
+    /// <summary>Finds the game's own press method on an in-world button: a public <c>Click(bool leftHand)</c>.</summary>
+    public static class ClickTarget
+    {
+        public static MethodInfo? ClickMethod(Type type)
+        {
+            var method = type.GetMethod("Click", BindingFlags.Public | BindingFlags.Instance, null, new[] { typeof(bool) }, null);
+            return method != null && method.ReturnType == typeof(void) ? method : null;
         }
     }
 }

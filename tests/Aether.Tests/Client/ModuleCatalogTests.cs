@@ -31,6 +31,16 @@ public class ModuleCatalogTests
     }
 
     [Fact]
+    public void Screenshot_and_quit_are_buttons_and_misc_holds_quit_and_the_clicker()
+    {
+        Assert.True(Modules.Single(m => m.Name == "Screenshot").IsAction);
+        Assert.True(Modules.Single(m => m.Name == "Quit Game").IsAction);
+        Assert.False(Modules.Single(m => m.Name == "PC Button Clicker").IsAction);
+        Assert.Equal(Category.Misc, Modules.Single(m => m.Name == "Quit Game").Category);
+        Assert.Equal(Category.Misc, Modules.Single(m => m.Name == "PC Button Clicker").Category);
+    }
+
+    [Fact]
     public void Module_names_are_unique()
         => Assert.Equal(Modules.Count, Modules.Select(m => m.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count());
 

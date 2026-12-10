@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Aether.Runtime.Modules
 {
-    public enum Category { Player, Movement, Visuals, Cosmetics, World, Utility, Interface, Performance, Fun }
+    public enum Category { Player, Movement, Visuals, Cosmetics, World, Utility, Interface, Performance, Fun, Misc }
 
     /// <summary>
     /// Base class for every AETHER feature. Subclass it, give it a name, description and
@@ -25,6 +25,12 @@ namespace Aether.Runtime.Modules
         /// <summary>Whether a brand-new profile starts with this module on.</summary>
         public virtual bool EnabledByDefault => false;
 
+        /// <summary>
+        /// A button rather than a switch: pressing it (or its keybind) runs the module once.
+        /// It is switched on while it works and calls <see cref="Finish"/> when done. Profiles never save it as on.
+        /// </summary>
+        public virtual bool IsAction => false;
+
         /// <summary>Modules that are part of the interface itself can hide from the list.</summary>
         public virtual bool Hidden => false;
 
@@ -35,6 +41,19 @@ namespace Aether.Runtime.Modules
 
         /// <summary>Set by the runtime before <see cref="OnInit"/>; null only in bare registry tests.</summary>
         public AetherRuntime? Runtime { get; internal set; }
+
+        /// <summary>The registry that owns this module; set on registration.</summary>
+        internal ModuleRegistry? Registry { get; set; }
+
+        /// <summary>Switches an action module off once its work is done.</summary>
+        protected void Finish()
+        {
+            // Called from OnEnable the module is not on yet; the registry ends it once OnEnable returns.
+            if (Enabled) Registry?.SetEnabled(this, false);
+            else FinishPending = true;
+        }
+
+        internal bool FinishPending { get; set; }
 
         protected T Register<T>(T setting) where T : Setting
         {

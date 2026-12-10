@@ -92,7 +92,7 @@ namespace Aether.Client
             foreach (var module in runtime.Modules.All)
             {
                 if (string.IsNullOrEmpty(module.Keybind) || module.Keybind == MenuPrefs.DesktopKey) continue;
-                if (Keys.WasPressed(module.Keybind)) runtime.Modules.Toggle(module);
+                if (Keys.WasPressed(module.Keybind)) runtime.Modules.Activate(module);
             }
         }
 

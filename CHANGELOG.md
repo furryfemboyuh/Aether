@@ -1,3 +1,11 @@
+AETHER 0.1.25
+
+- Button modules: some modules now have a Run button instead of an on/off switch. Their keybind runs them too.
+- Screenshot is a button with a timer (0 to 10 seconds, 3 by default). The countdown shows on the HUD and is cleared, and the menu closed, before the picture is taken.
+- New Misc category.
+- Quit Game (Misc): closes the game. Press it twice within 3 seconds to confirm.
+- PC Button Clicker (Misc): left-click buttons in the game world with your mouse to press them, within a reach you set (5 m by default). Walls block it, and it does nothing while the menu is open.
+
 AETHER 0.1.24
 
 - Fixed AETHER sometimes not loading on Linux: Steam can start the game without its launch option, so the launcher now also sets the winhttp override inside the game's Proton prefix.

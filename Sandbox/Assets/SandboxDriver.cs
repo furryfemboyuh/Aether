@@ -123,6 +123,7 @@ public sealed class SandboxDriver : MonoBehaviour
         }
         yield return Wait(1.5f);
         yield return Shot(outDir, "10-utility-modules");
+        yield return Wait(3.5f); // the screenshot timer is 3 seconds by default
         var shots = Aether.Client.Modules.ScreenshotModule.Folder;
         _useful = $"screenshotsSaved={(Directory.Exists(shots) ? Directory.GetFiles(shots, "*.png").Length : 0)}\nscreenshotStillOn={runtime.Modules.Find("Screenshot")?.Enabled}\n";
         foreach (var name in useful)
@@ -130,6 +131,15 @@ public sealed class SandboxDriver : MonoBehaviour
             var module = runtime.Modules.Find(name);
             if (module != null) runtime.Modules.SetEnabled(module, false);
         }
+
+        // Button modules show Run instead of a switch.
+        menu.Open();
+        menu.SetSearch("");
+        menu.SetFilter("Misc");
+        menu.Select(runtime.Modules.Find("Quit Game"));
+        yield return Wait(0.4f);
+        yield return Shot(outDir, "11-misc-buttons");
+        menu.Close();
         yield return Wait(0.2f);
 
         // The movement modules: there is no game player here, so each must switch on, wait without errors, and switch off.
