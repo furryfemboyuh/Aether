@@ -1,3 +1,7 @@
+AETHER 0.1.28
+
+- The menu and its pointer beam now draw on top of everything, so walls, the floor and your hands no longer hide them.
+
 AETHER 0.1.27
 
 - First Person has a Field of view slider (30 to 140, 90 by default). While First Person is on it sets the monitor camera's field of view, and Desktop FOV waits.

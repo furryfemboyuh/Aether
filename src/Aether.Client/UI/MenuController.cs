@@ -90,6 +90,7 @@ namespace Aether.Client.UI
             beamRect.pivot = new Vector2(0.5f, 0f);
             var beamImage = _beam.AddComponent<Image>();
             beamImage.raycastTarget = false;
+            OnTop.Apply(_beam);
             _beam.SetActive(false);
 
             Theme.Changed += OnThemeChanged;
@@ -184,9 +185,12 @@ namespace Aether.Client.UI
             _canvas.localScale = Vector3.one * (scale * Mathf.Lerp(0.86f, 1f, eased));
             _group.alpha = eased;
 
-            if (_needsBuild && !_wasPressed) Build();
-            if (_needsList && !_wasPressed) BuildList();
-            if (_needsDetail && !_wasPressed) BuildDetail();
+            var built = false;
+            if (_needsBuild && !_wasPressed) { Build(); built = true; }
+            if (_needsList && !_wasPressed) { BuildList(); built = true; }
+            if (_needsDetail && !_wasPressed) { BuildDetail(); built = true; }
+            // Draw over walls and the world, so the menu never disappears behind something.
+            if (built) OnTop.Apply(_root);
 
             if (!_open) { _beam.SetActive(false); return; }
             HookText();
