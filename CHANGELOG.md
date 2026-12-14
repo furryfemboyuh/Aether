@@ -1,3 +1,7 @@
+AETHER 0.1.30
+
+- Fixed parts of the world showing through the menu: the menu now has its own overlay camera that draws it after the game has drawn everything else.
+
 AETHER 0.1.29
 
 - The menu now glides after your hand, head or camera instead of snapping to it, in every position including handheld and desktop.

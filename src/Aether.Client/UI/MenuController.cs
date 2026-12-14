@@ -40,6 +40,8 @@ namespace Aether.Client.UI
         private readonly List<Hitbox> _hitboxes = new List<Hitbox>();
         private readonly Dictionary<Module, Action<bool>> _switches = new Dictionary<Module, Action<bool>>();
         private readonly GameObject _beam;
+        private readonly MenuOverlay _overlay = new MenuOverlay();
+        private bool _overlayWasActive;
 
         private RectTransform? _listViewport, _listContent, _detailViewport, _detailContent;
         private Image? _cursor;
@@ -103,6 +105,7 @@ namespace Aether.Client.UI
             Theme.Changed -= OnThemeChanged;
             _runtime.Modules.StateChanged -= OnModuleState;
             UnhookText();
+            _overlay.Dispose();
             if (_root != null) UnityEngine.Object.Destroy(_root);
             if (_beam != null) UnityEngine.Object.Destroy(_beam);
         }
@@ -162,6 +165,7 @@ namespace Aether.Client.UI
             if (_openT <= 0f)
             {
                 if (_root.activeSelf) { _root.SetActive(false); _beam.SetActive(false); UnhookText(); }
+                _overlay.Hide();
                 return;
             }
 
@@ -189,8 +193,16 @@ namespace Aether.Client.UI
             if (_needsBuild && !_wasPressed) { Build(); built = true; }
             if (_needsList && !_wasPressed) { BuildList(); built = true; }
             if (_needsDetail && !_wasPressed) { BuildDetail(); built = true; }
-            // Draw over walls and the world, so the menu never disappears behind something.
+            // Draw over walls and the world, so the menu never disappears behind something: the overlay camera draws
+            // it after the game's camera has finished, and the on-top materials cover the case where it cannot.
+            _overlay.Follow(vr ? HeadCamera() : flatCamera);
             if (built) OnTop.Apply(_root);
+            if (built || _overlay.Active != _overlayWasActive)
+            {
+                _overlay.Claim(_root);
+                _overlay.Claim(_beam);
+                _overlayWasActive = _overlay.Active;
+            }
 
             if (!_open) { _beam.SetActive(false); return; }
             HookText();
@@ -248,6 +260,12 @@ namespace Aether.Client.UI
         }
 
         /// <summary>The camera that draws the flat screen: the game's third-person camera when it has one, otherwise the head camera.</summary>
+        private Camera? HeadCamera()
+        {
+            var head = _game.Head;
+            return head != null ? head.GetComponent<Camera>() : null;
+        }
+
         private Camera? FlatCamera()
         {
             var camera = _game.DesktopCamera;
