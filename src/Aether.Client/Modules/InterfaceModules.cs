@@ -47,9 +47,9 @@ namespace Aether.Client.Modules
     /// <summary>Where the menu sits, how big it is and which button opens it.</summary>
     public sealed class MenuLayoutModule : Module
     {
-        private readonly FloatSetting _scale, _distance, _tilt;
+        private readonly FloatSetting _scale, _distance, _tilt, _smoothSpeed;
         private readonly ChoiceSetting _attach, _open;
-        private readonly BoolSetting _holdToOpen;
+        private readonly BoolSetting _holdToOpen, _smooth;
 
         public MenuLayoutModule()
         {
@@ -59,6 +59,8 @@ namespace Aether.Client.Modules
             _open = Register(new ChoiceSetting("open", "Open button", MenuPrefs.OpenOptions, MenuPrefs.OpenLeftSecondary));
             _holdToOpen = Register(new BoolSetting("holdToOpen", "Hold to open (closes when you let go)", false));
             _tilt = Register(new FloatSetting("tilt", "Pointer angle", 35f, 0f, 70f, 1f));
+            _smooth = Register(new BoolSetting("smooth", "Smooth movement (menu glides after you)", true));
+            _smoothSpeed = Register(new FloatSetting("smoothSpeed", "Smoothing speed", 12f, 2f, 30f, 1f));
             foreach (var setting in Settings) setting.Changed += OnChanged;
         }
 
@@ -80,6 +82,8 @@ namespace Aether.Client.Modules
             MenuPrefs.OpenButton = _open.Value;
             MenuPrefs.HoldToOpen = _holdToOpen.Value;
             MenuPrefs.PointerTilt = _tilt.Value;
+            MenuPrefs.Smooth = _smooth.Value;
+            MenuPrefs.SmoothSpeed = _smoothSpeed.Value;
             if (Runtime != null)
             {
                 Runtime.Ui.Scale = _scale.Value;

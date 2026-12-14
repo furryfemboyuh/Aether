@@ -50,6 +50,26 @@ public class MenuPlacementTests : IDisposable
         MenuPrefs.Reset();
         Assert.False(MenuPrefs.HoldToOpen);
     }
+
+    [Fact]
+    public void Smooth_movement_is_on_by_default()
+    {
+        MenuPrefs.Smooth = false;
+        MenuPrefs.SmoothSpeed = 3f;
+        MenuPrefs.Reset();
+        Assert.True(MenuPrefs.Smooth);
+        Assert.Equal(12f, MenuPrefs.SmoothSpeed);
+    }
+
+    [Fact]
+    public void Smoothing_moves_part_way_and_never_overshoots()
+    {
+        var k = MenuAnchor.SmoothFactor(12f, 1f / 90f);
+        Assert.InRange(k, 0.05f, 0.5f);
+        Assert.True(MenuAnchor.SmoothFactor(12f, 1f / 30f) > k);
+        Assert.Equal(1f, MenuAnchor.SmoothFactor(0f, 0.01f));
+        Assert.InRange(MenuAnchor.SmoothFactor(30f, 10f), 0.99f, 1f);
+    }
 }
 
 public class MenuButtonTests

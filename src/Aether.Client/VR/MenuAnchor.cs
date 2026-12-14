@@ -22,6 +22,10 @@ namespace Aether.Client.VR
         /// </summary>
         public static Vector3 PalmNormal(Vector3 handSide, bool left) => left ? handSide : -handSide;
 
+        /// <summary>How far to move toward the target this frame, independent of frame rate. 0 or less speed means snap.</summary>
+        public static float SmoothFactor(float speed, float dt)
+            => speed <= 0f ? 1f : Mathf.Clamp01(1f - Mathf.Exp(-speed * Mathf.Max(0f, dt)));
+
         /// <param name="vr">False to lock the menu in front of a flat-screen camera.</param>
         /// <param name="flatView">That camera's transform; the head camera is used when null.</param>
         /// <param name="halfHeight">Half the menu's world height, so it sits above the hand rather than through it.</param>
@@ -35,14 +39,12 @@ namespace Aether.Client.VR
             Vector3 targetPosition; Quaternion targetRotation;
             var handIsLeft = MenuPrefs.MenuHandIsLeft;
             var hand = handIsLeft == true ? game.LeftHand : handIsLeft == false ? game.RightHand : null;
-            var rigid = !vr;
 
             if (!vr)
             {
                 // Desktop: locked in front of the camera so the mouse can always reach it.
                 targetPosition = head.position + head.forward * Mathf.Max(0.45f, MenuPrefs.Distance);
                 targetRotation = head.rotation;
-                _hasPose = false; // no smoothing; a head-locked panel must not lag
             }
             else if (hand != null && MenuPrefs.Handheld)
             {
@@ -52,7 +54,6 @@ namespace Aether.Client.VR
                 if (up.sqrMagnitude < 0.01f) up = Vector3.ProjectOnPlane(hand.up, normal);
                 targetPosition = hand.position + normal * 0.05f;
                 targetRotation = Quaternion.LookRotation(-normal, up.normalized);
-                rigid = true; // held in the hand: it must not trail behind it
             }
             else if (hand != null)
             {
@@ -80,14 +81,14 @@ namespace Aether.Client.VR
                 targetRotation = rig != null ? rig.rotation * _floatLocalRotation : _floatLocalRotation;
             }
 
-            if (!_hasPose || rigid)
+            if (!_hasPose || !MenuPrefs.Smooth)
             {
                 _position = targetPosition; _rotation = targetRotation; _hasPose = true;
             }
             else
             {
-                // Light smoothing removes controller jitter without feeling laggy.
-                var k = 1f - Mathf.Exp(-22f * dt);
+                // The menu glides after its target (Menu Layout → Smooth movement).
+                var k = SmoothFactor(MenuPrefs.SmoothSpeed, dt);
                 _position = Vector3.Lerp(_position, targetPosition, k);
                 _rotation = Quaternion.Slerp(_rotation, targetRotation, k);
             }

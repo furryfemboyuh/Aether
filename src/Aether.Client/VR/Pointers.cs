@@ -35,10 +35,15 @@ namespace Aether.Client.VR
         public static string DesktopKey = "RightShift";
         /// <summary>When on, the menu stays open only while the open button is held.</summary>
         public static bool HoldToOpen;
+        /// <summary>When on, the menu glides after its target instead of snapping to it.</summary>
+        public static bool Smooth = true;
+        /// <summary>How quickly a smoothed menu catches up: higher is snappier.</summary>
+        public static float SmoothSpeed = 12f;
 
         public static void Reset()
         {
             Scale = 1f; Distance = 0.6f; Attach = AttachLeft; PointerTilt = 35f; OpenButton = OpenLeftSecondary; DesktopKey = "RightShift"; HoldToOpen = false;
+            Smooth = true; SmoothSpeed = 12f;
         }
 
         /// <summary>The hand that points: the one not holding the menu.</summary>

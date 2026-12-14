@@ -1,3 +1,8 @@
+AETHER 0.1.29
+
+- The menu now glides after your hand, head or camera instead of snapping to it, in every position including handheld and desktop.
+- Menu Layout: new Smooth movement checkbox (on by default) turns the glide off, and a Smoothing speed slider (2 to 30, 12 by default) sets how quickly it catches up.
+
 AETHER 0.1.28
 
 - The menu and its pointer beam now draw on top of everything, so walls, the floor and your hands no longer hide them.
