@@ -1,3 +1,7 @@
+AETHER 0.1.31
+
+- Fixed the menu overlay camera never turning on: Gorilla Tag names all 32 layers, so the menu now borrows a layer that only holds invisible colliders and draws on top as intended.
+
 AETHER 0.1.30
 
 - Fixed parts of the world showing through the menu: the menu now has its own overlay camera that draws it after the game has drawn everything else.

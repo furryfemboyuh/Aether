@@ -8,11 +8,22 @@ namespace Aether.Client.UI
     /// <summary>
     /// Draws the menu with its own overlay camera, stacked on whichever camera shows it, so nothing the game draws
     /// (late transparent effects, its own overlays, the player's body) can paint over it. The menu is moved to a layer
-    /// the game leaves unnamed and the overlay camera draws only that layer, after the game's camera has finished.
+    /// with nothing visible on it and the overlay camera draws only that layer, after the game's camera has finished.
     /// </summary>
     internal sealed class MenuOverlay
     {
-        private readonly int _layer = -1;
+        /// <summary>
+        /// Layers to borrow, best first: an unnamed one, then Gorilla Tag layers that only hold invisible colliders and
+        /// triggers. The menu has no colliders, so borrowing one changes nothing for physics.
+        /// </summary>
+        private static readonly string[] Borrowable =
+        {
+            "Bake", "MeshBakerAtlas", "Gorilla Boundary", "Gorilla Trigger", "HoverboardExtraCollision",
+            "GorillaSlingshotCollider", "Gorilla Tag Collider", "Gorilla Body Collider",
+        };
+
+        private int _layer = -1;
+        private bool _picked;
         private Camera? _overlay;
         private Camera? _base;
         private bool _failed;
@@ -21,11 +32,25 @@ namespace Aether.Client.UI
         /// <summary>True once the overlay camera is stacked and drawing; until then the menu stays on the default layer.</summary>
         public bool Active => _ready && !_failed && _overlay != null && _overlay.enabled;
 
-        public MenuOverlay()
+        /// <summary>Picks the layer the first time the menu shows, once the game's world is loaded.</summary>
+        private void Pick()
         {
-            for (var i = 31; i >= 8; i--)
-                if (string.IsNullOrEmpty(LayerMask.LayerToName(i))) { _layer = i; break; }
-            if (_layer < 0) Log.Warn("Menu", "No free layer for the menu overlay; things the game draws late may cover the menu.");
+            _picked = true;
+            var visible = new int[32];
+            foreach (var r in Object.FindObjectsOfType<Renderer>())
+                if (r != null && r.enabled) visible[r.gameObject.layer]++;
+
+            for (var i = 31; i >= 8 && _layer < 0; i--)
+                if (string.IsNullOrEmpty(LayerMask.LayerToName(i)) && visible[i] == 0) _layer = i;
+            foreach (var name in Borrowable)
+            {
+                if (_layer >= 0) break;
+                var i = LayerMask.NameToLayer(name);
+                if (i >= 0 && visible[i] == 0) _layer = i;
+            }
+
+            if (_layer < 0) Log.Warn("Menu", "No layer free of visible objects for the menu overlay; things the game draws late may cover the menu.");
+            else Log.Info("Menu", $"The menu draws on top through its own camera, on layer {_layer} ({LayerMask.LayerToName(_layer)}).");
         }
 
         /// <summary>Puts every object under <paramref name="root"/> on the overlay layer. Call after each rebuild.</summary>
@@ -38,7 +63,9 @@ namespace Aether.Client.UI
         /// <summary>Stacks the overlay camera on <paramref name="camera"/> (null hides it). Call once per frame while the menu shows.</summary>
         public void Follow(Camera? camera)
         {
-            if (_layer < 0 || _failed) return;
+            if (_failed) return;
+            if (!_picked && camera != null) Pick();
+            if (_layer < 0) return;
             try
             {
                 if (camera != _base) Detach();
