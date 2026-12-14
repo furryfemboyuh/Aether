@@ -17,7 +17,7 @@ namespace Aether.Client.Modules
         {
             _palette = Register(new ChoiceSetting("palette", "Theme", Theme.PaletteNames, "Aether"));
             _accent = Register(new ColorSetting("accent", "Accent colour", Theme.DefaultAccent));
-            _opacity = Register(new FloatSetting("opacity", "Menu opacity", 0.96f, 0.4f, 1f, 0.02f));
+            _opacity = Register(new FloatSetting("opacity", "Menu opacity", 1f, 0.4f, 1f, 0.02f));
             _font = Register(new ChoiceSetting("font", "Font", Theme.FontChoices, "Clean"));
             foreach (var setting in Settings) setting.Changed += OnChanged;
         }
@@ -28,7 +28,7 @@ namespace Aether.Client.Modules
         public override bool EnabledByDefault => true;
 
         public override void OnEnable() => Apply();
-        public override void OnDisable() => Theme.Apply("Aether", Theme.DefaultAccent, 0.96f, "Clean");
+        public override void OnDisable() => Theme.Apply("Aether", Theme.DefaultAccent, 1f, "Clean");
 
         private void OnChanged() { if (Enabled) Apply(); }
 

@@ -24,7 +24,7 @@ namespace Aether.Shared.Models
         public string Theme { get; set; } = "Aether";
         public string AccentHex { get; set; } = "#7C6CFF";
         public float Scale { get; set; } = 1f;
-        public float Opacity { get; set; } = 0.96f;
+        public float Opacity { get; set; } = 1f;
         public float Distance { get; set; } = 0.6f;
         /// <summary>LeftHand, RightHand or Floating.</summary>
         public string Attach { get; set; } = "LeftHand";

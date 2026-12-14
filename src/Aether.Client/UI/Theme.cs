@@ -33,7 +33,7 @@ namespace Aether.Client.UI
         public static Color Accent { get; private set; } = Hex(DefaultAccent);
         /// <summary>Second gradient stop: the accent shifted toward blue.</summary>
         public static Color Accent2 { get; private set; } = Hex("#4C8DFF");
-        public static float Opacity { get; private set; } = 0.96f;
+        public static float Opacity { get; private set; } = 1f;
         public static bool Animations { get; private set; } = true;
         public static string FontChoice { get; private set; } = "Clean";
 

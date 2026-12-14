@@ -1,3 +1,7 @@
+AETHER 0.1.32
+
+- The menu is fully solid by default (Theme → Menu opacity now defaults to 1). At the old 0.96 the game's colour blending let bright things behind the menu show through far more than 4%. Profiles saved with 0.96 keep it: move the slider to 1 for a solid menu.
+
 AETHER 0.1.31
 
 - Fixed the menu overlay camera never turning on: Gorilla Tag names all 32 layers, so the menu now borrows a layer that only holds invisible colliders and draws on top as intended.
